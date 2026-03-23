@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI Talk — Multiple AI models debate your research questions, challenge assumptions, and reach structured conclusions." />
+  <meta name="theme-color" content="#6c63ff" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+  <title>AI Talk — Multi-Agent Discussion Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Theme: Light (default) ────────────────────────────── */
+    :root, [data-theme="light"] {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --surface-2: #f0eeeb;
+      --surface-3: #e8e5e0;
+      --border: #e0ddd8;
+      --border-light: #d0ccc5;
+      --text: #1a1a1a;
+      --text-dim: #6b6560;
+      --text-muted: #9b9590;
+      --accent: #6c63ff;
+      --accent-hover: #7c74ff;
+      --accent-glow: #6c63ff18;
+      --accent-soft: #6c63ff12;
+      --danger: #e5534b;
+      --success: #2da44e;
+      --warning: #d4a72c;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --max-w: 920px;
+      --mono: 'JetBrains Mono', monospace;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+      color-scheme: light;
+    }
+
+    /* ── Theme: Dark ───────────────────────────────────────── */
+    [data-theme="dark"] {
+      --bg: #1a1a1e;
+      --surface: #232328;
+      --surface-2: #2a2a30;
+      --surface-3: #333338;
+      --border: #3a3a42;
+      --border-light: #4a4a55;
+      --text: #ededef;
+      --text-dim: #9090a0;
+      --text-muted: #606070;
+      --accent: #8b83ff;
+      --accent-hover: #9d96ff;
+      --accent-glow: #8b83ff20;
+      --accent-soft: #8b83ff15;
+      --danger: #f07068;
+      --success: #3fb950;
+      --warning: #e3b341;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.25);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.35);
+      color-scheme: dark;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .message.agent-msg:nth-child(odd) { animation: slideInLeft 0.35s ease; }
+    .message.agent-msg:nth-child(even) { animation: slideInRight 0.35s ease; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+
+    .search-msg { animation: fadeIn 0.3s ease; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    .app {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px 40px;
+    }
+
+    /* ── Header ────────────────────────────────────────────── */
+    header {
+      padding: 32px 0 24px;
+      text-align: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      letter-spacing: -0.03em;
+    }
+    header h1 span.gradient-text {
+      background: linear-gradient(135deg, var(--accent), #e07c5a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p {
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      max-width: 520px;
+      line-height: 1.5;
+      font-weight: 400;
+    }
+    .theme-toggle {
+      position: absolute;
+      top: 32px;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--text-dim);
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle:hover { border-color: var(--accent); color: var(--text); box-shadow: var(--shadow-sm); }
+    .theme-toggle .label { font-size: 0.72rem; font-weight: 500; }
+
+    /* ── Tabs ──────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      margin: 20px 0 4px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: all 0.25s ease;
+      font-family: inherit;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .tab:hover:not(.active) { color: var(--text); background: var(--surface); }
+
+    .tab-content { display: none; padding-top: 20px; opacity: 0; transition: opacity 0.2s ease; }
+    .tab-content.active { display: block; opacity: 1; }
+
+    /* ── Setup Panel ───────────────────────────────────────── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .panel:hover {
+      box-shadow: var(--shadow-md);
+    }
+    .panel h3 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .form-group textarea,
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group textarea:focus,
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .form-group textarea { min-height: 90px; resize: vertical; }
+    .form-group select { cursor: pointer; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+    /* ── Agent Cards ───────────────────────────────────────── */
+    .agents-list { display: flex; flex-direction: column; gap: 10px; }
+    .agent-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: auto 1fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .agent-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border-light);
+      cursor: pointer;
+    }
+    .agent-card input,
+    .agent-card select {
+      padding: 8px 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .agent-card input:focus,
+    .agent-card select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .btn-remove-agent {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    .btn-remove-agent:hover { background: #ef444420; }
+    .btn-add-agent {
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border-light);
+      border-radius: var(--radius-sm);
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .btn-add-agent:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Buttons ───────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+      font-size: 0.95rem;
+      padding: 14px 28px;
+      border-radius: var(--radius-sm);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-stop { background: var(--danger); color: #fff; width: 100%; margin-top: 10px; }
+    .btn-stop:hover { opacity: 0.88; }
+    .btn-new { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); width: 100%; margin-top: 10px; }
+    .btn-new:hover { border-color: var(--accent); }
+    .btn-continue {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+      margin-top: 16px;
+      font-size: 0.95rem;
+      padding: 14px 28px;
+    }
+    .btn-continue:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .continue-panel {
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .continue-panel h4 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .continue-panel p {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+    }
+    .continue-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    /* ── Live Dashboard ────────────────────────────────────── */
+    .dashboard {
+      display: none;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .dashboard.active { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 3px; }
+
+    /* Budget Bar */
+    .budget-bar {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+    }
+    .budget-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .budget-header .budget-amount {
+      font-family: var(--mono);
+      color: var(--text);
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, var(--success), var(--warning), var(--danger));
+      transition: width 0.5s ease;
+    }
+
+    /* ── Demo Cards ─────────────────────────────────────── */
+    .demo-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+    .demo-card:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+    .demo-card:active { transform: scale(0.98); }
+    .demo-icon { font-size: 1.4rem; }
+    .demo-title { font-size: 0.84rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .demo-desc { font-size: 0.68rem; color: var(--text-muted); line-height: 1.3; }
+
+    /* ── Controls Bar ─────────────────────────────────────── */
+    .controls-bar {
+      margin-bottom: 14px;
+    }
+    .controls-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      align-items: center;
+    }
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); color: var(--text); background: var(--surface-3); }
+    .ctrl-btn.ctrl-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .ctrl-btn.ctrl-danger:hover { opacity: 0.85; }
+    .ctrl-btn.ctrl-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .ctrl-btn.ctrl-success:hover { opacity: 0.85; }
+    .ctrl-btn.ctrl-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ctrl-btn.ctrl-accent:hover { opacity: 0.85; }
+    .ctrl-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* ── Chat Area ─────────────────────────────────────────── */
+    .chat-area {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px 0 60px;
+    }
+
+    /* Round Divider */
+    .round-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 8px 0;
+    }
+    .round-divider::before, .round-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .round-divider span {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      white-space: nowrap;
+      padding: 4px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+    }
+
+    /* Message Bubble - Chat Style */
+    .message {
+      display: flex;
+      margin-bottom: 14px;
+      animation: fadeSlideUp 0.3s ease;
+      position: relative;
+    }
+
+    .message.agent-msg:hover .msg-copy-btn { opacity: 1 !important; }
+
+    .message.agent-msg {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .msg-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .msg-bubble {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      position: relative;
+      max-width: 88%;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .msg-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .msg-name {
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .msg-role {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 300px;
+    }
+    .msg-time {
+      margin-left: auto;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      flex-shrink: 0;
+    }
+    .msg-body {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      word-break: break-word;
+      color: var(--text);
+    }
+    .msg-body strong { font-weight: 700; }
+    .msg-footer {
+      margin-top: 6px;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* System message */
+    .message.system-msg {
+      display: block;
+      background: var(--surface-2);
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    /* Judge verdict */
+    .message.judge-msg {
+      display: block;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+    }
+    .judge-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 14px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+      align-items: start;
+    }
+    .judge-label { font-weight: 600; color: var(--text-dim); text-transform: uppercase; font-size: 0.68rem; letter-spacing: 0.05em; padding-top: 2px; }
+    .confidence-bar {
+      display: inline-block;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--accent);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Conclusion body */
+    .conclusion-body {
+      font-size: 0.9rem;
+      line-height: 1.75;
+      word-break: break-word;
+    }
+    .conclusion-body h1, .conclusion-body h2, .conclusion-body h3 {
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+
+    /* Typing Indicator */
+    .typing-indicator {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      animation: fadeIn 0.3s ease;
+      margin-bottom: 8px;
+    }
+    .typing-indicator.active { display: flex; }
+    .typing-dots span {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      animation: bounce 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    /* ── Preset Role Buttons ───────────────────────────────── */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      padding: 6px 13px;
+      font-size: 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: var(--shadow-sm); }
+    .preset-btn:active { transform: scale(0.97); }
+
+    /* ── Scrollbar ─────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ── Toast Notifications ─────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      z-index: 9999;
+      animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(10px); } }
+
+    /* ── Mode Selector ─────────────────────────────────────── */
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 14px 10px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .mode-btn:hover { border-color: var(--accent); color: var(--text); }
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .mode-btn strong { font-size: 0.82rem; font-weight: 600; }
+
+    /* ── Responsive ────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      .row-2, .row-3, .row-4 { grid-template-columns: 1fr; }
+      .dashboard.active { grid-template-columns: 1fr; }
+      .agent-card { grid-template-columns: auto 1fr auto; }
+      .agent-card select:first-of-type, .agent-card select:last-of-type { grid-column: 1 / -1; }
+      header h1 { font-size: 1.3rem; }
+      .msg-bubble { max-width: 92%; }
+      .msg-avatar { width: 32px; height: 32px; font-size: 0.7rem; }
+      .panel { padding: 16px; }
+      .mode-btn { padding: 10px 6px; }
+      .mode-btn strong { font-size: 0.75rem; }
+      .presets { gap: 4px; }
+      .preset-btn { padding: 4px 10px; font-size: 0.7rem; }
+      .theme-toggle { top: 8px; padding: 4px 8px; font-size: 0.85rem; }
+      .theme-toggle .label { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      .app { padding: 0 12px 30px; }
+      header { padding: 20px 0 16px; }
+      header h1 { font-size: 1.15rem; }
+      header p { font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <h1><span class="gradient-text">AI Talk</span> — Multi-Agent Discussion</h1>
+  <p>AI experts debate your research questions, challenge assumptions, and reach structured conclusions</p>
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">
+    <span id="themeIcon">🌙</span>
+    <span class="label" id="themeLabel">Dark</span>
+  </button>
+</header>
+
+<!-- ── Tab Navigation ──────────────────────────────────────── -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('setup')">Setup</button>
+  <button class="tab" id="tabConversation" onclick="switchTab('conversation')">Conversation <span id="tabLiveDot" style="display:none;width:8px;height:8px;background:#22c55e;border-radius:50%;animation:pulse 1.5s infinite;margin-left:4px;vertical-align:middle;"></span></button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SETUP TAB -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="tab-content active" id="tab-setup">
+
+  <!-- How It Works (collapsible) -->
+  <details id="howItWorks" style="margin-bottom:12px;">
+    <summary style="cursor:pointer;font-size:0.82rem;color:var(--accent);font-weight:600;padding:8px 0;">
+      ❓ How does this work?
+    </summary>
+    <div style="padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-top:4px;">
+      <p style="font-size:0.85rem;color:var(--text);line-height:1.6;margin-bottom:14px;">
+        <strong>AI Talk</strong> creates a panel of AI experts that <em>debate each other</em> on any topic.
+        Unlike asking one AI, multiple AIs with different roles <strong>challenge each other</strong> — producing better-tested conclusions.
+      </p>
+      <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:10px;text-align:center;">
+        <div style="padding:12px 8px;background:var(--surface-2);border-radius:10px;">
+          <div style="font-size:1.3rem;margin-bottom:6px;">📝</div>
+          <div style="font-size:0.72rem;font-weight:600;color:var(--text);">1. Set Topic</div>
+          <div style="font-size:0.65rem;color:var(--text-muted);margin-top:3px;">Paste research question or meeting notes</div>
+        </div>
+        <div style="padding:12px 8px;background:var(--surface-2);border-radius:10px;">
+          <div style="font-size:1.3rem;margin-bottom:6px;">🤖</div>
+          <div style="font-size:0.72rem;font-weight:600;color:var(--text);">2. Pick Agents</div>
+          <div style="font-size:0.65rem;color:var(--text-muted);margin-top:3px;">Load a team or add custom roles</div>
+        </div>
+        <div style="padding:12px 8px;background:var(--surface-2);border-radius:10px;">
+          <div style="font-size:1.3rem;margin-bottom:6px;">💬</div>
+          <div style="font-size:0.72rem;font-weight:600;color:var(--text);">3. They Debate</div>
+          <div style="font-size:0.65rem;color:var(--text-muted);margin-top:3px;">Agents argue, challenge, cite evidence</div>
+        </div>
+        <div style="padding:12px 8px;background:var(--surface-2);border-radius:10px;">
+          <div style="font-size:1.3rem;margin-bottom:6px;">🎯</div>
+          <div style="font-size:0.72rem;font-weight:600;color:var(--text);">4. Conclusion</div>
+          <div style="font-size:0.65rem;color:var(--text-muted);margin-top:3px;">Structured recommendation with dissenting views</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px 14px;background:var(--accent-soft);border-radius:8px;border:1px solid var(--accent-glow);">
+        <div style="font-size:0.75rem;color:var(--text);line-height:1.5;">
+          <strong>Why not just use ChatGPT?</strong> — A single AI tends to agree with you (sycophancy). Here, different AIs with opposing roles
+          <em>argue with each other</em>, find flaws you'd miss, and produce conclusions tested by genuine intellectual friction.
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Quick Demos -->
+  <div class="panel" id="demosPanel">
+    <h3>
+      <span style="font-size:1.1rem;">🚀</span>
+      <span>One-Click Demos</span>
+      <span style="margin-left:auto;font-size:0.68rem;color:var(--text-muted);font-weight:500;">Pick one → watch AI agents debate</span>
+    </h3>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:10px;">
+      <button class="demo-card" onclick="launchQuickDemo('happiness')">
+        <span class="demo-icon">😊</span>
+        <span class="demo-title">Are most people happy?</span>
+        <span class="demo-desc">Debate · 3 agents argue with Gallup data, WHO stats, and philosophy</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('degree')">
+        <span class="demo-icon">🎓</span>
+        <span class="demo-title">Is a college degree still worth it?</span>
+        <span class="demo-desc">Debate · Earnings premium vs debt, alternatives, selection bias</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('remote')">
+        <span class="demo-icon">🏠</span>
+        <span class="demo-title">Remote vs office — which is better?</span>
+        <span class="demo-desc">Debate · Productivity data, mental health, career impact</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('ai_jobs')">
+        <span class="demo-icon">🤖</span>
+        <span class="demo-title">Will AI replace most jobs?</span>
+        <span class="demo-desc">Debate · Automation timelines, historical parallels, policy</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('money')">
+        <span class="demo-icon">💵</span>
+        <span class="demo-title">Does more money = more happiness?</span>
+        <span class="demo-desc">Debate · Kahneman vs Killingsworth, hedonic treadmill, evidence</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('startup')">
+        <span class="demo-icon">💰</span>
+        <span class="demo-title">Quit my job to start a company?</span>
+        <span class="demo-desc">Consulting · 4 advisors analyze risk, runway, and timing</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('side_project')">
+        <span class="demo-icon">💡</span>
+        <span class="demo-title">Side project ideas for a developer</span>
+        <span class="demo-desc">Brainstorm · 3 agents generate and critique project ideas</span>
+      </button>
+      <button class="demo-card" onclick="launchQuickDemo('research')">
+        <span class="demo-icon">🔬</span>
+        <span class="demo-title">Proteomics study design</span>
+        <span class="demo-desc">Research · 4 experts debate methods, stats, and journal strategy</span>
+      </button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.8rem;font-weight:500;color:var(--text-dim);">
+        <input type="checkbox" id="demoModeToggle" onchange="toggleDemoMode(this.checked)" style="width:14px;height:14px;accent-color:var(--accent);" />
+        ⚡ Fast mode
+      </label>
+      <span style="font-size:0.68rem;color:var(--text-muted);">Cheaper models (~$0.20 per demo instead of ~$0.80)</span>
+    </div>
+  </div>
+
+  <!-- Discussion Mode -->
+  <div class="panel">
+    <h3>
+      <span style="font-size: 1.1rem;">🧠</span>
+      <span>Discussion Mode</span>
+    </h3>
+    <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 12px;">
+      Choose how agents should approach the topic. This shapes their behavior and output style.
+    </p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;" id="modeSelector">
+      <button class="mode-btn active" data-mode="general" onclick="selectMode('general')">
+        <span style="font-size: 1.2rem;">💬</span>
+        <strong>General</strong>
+        <span style="font-size: 0.7rem; color: var(--text-dim);">Balanced analysis</span>
+      </button>
+      <button class="mode-btn" data-mode="research" onclick="selectMode('research')">
+        <span style="font-size: 1.2rem;">🔬</span>
+        <strong>Research</strong>
+        <span style="font-size: 0.7rem; color: var(--text-dim);">Evidence-focused</span>
+      </button>
+      <button class="mode-btn" data-mode="consulting" onclick="selectMode('consulting')">
+        <span style="font-size: 1.2rem;">📊</span>
+        <strong>Consulting</strong>
+        <span style="font-size: 0.7rem; color: var(--text-dim);">Actionable advice</span>
+      </button>
+      <button class="mode-btn" data-mode="debate" onclick="selectMode('debate')">
+        <span style="font-size: 1.2rem;">⚔️</span>
+        <strong>Debate</strong>
+        <span style="font-size: 0.7rem; color: var(--text-dim);">Strong positions</span>
+      </button>
+      <button class="mode-btn" data-mode="brainstorm" onclick="selectMode('brainstorm')">
+        <span style="font-size: 1.2rem;">💡</span>
+        <strong>Brainstorm</strong>
+        <span style="font-size: 0.7rem; color: var(--text-dim);">Creative ideas</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Topic/Prompt -->
+  <div class="panel" style="border-color: var(--accent);">
+    <h3>
+      <span style="font-size: 1.1rem;">🎯</span>
+      <span>Conversation Topic</span>
+      <span style="margin-left: auto; font-size: 0.7rem; color: var(--accent); font-weight: 500;">Required</span>
+    </h3>
+    <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 8px;">
+      The more context you provide, the better the discussion. Paste research questions, meeting notes, or full articles.
+    </p>
+    <!-- Topic Templates -->
+    <div style="margin-bottom: 10px;">
+      <span style="font-size:0.72rem; color:var(--text-muted); margin-right:4px;">Templates:</span>
+      <button class="preset-btn" onclick="loadTemplate('research_direction')">🔬 Research Direction</button>
+      <button class="preset-btn" onclick="loadTemplate('study_design')">📋 Study Design</button>
+      <button class="preset-btn" onclick="loadTemplate('paper_strategy')">📝 Paper Strategy</button>
+      <button class="preset-btn" onclick="loadTemplate('method_compare')">⚖️ Method Comparison</button>
+      <button class="preset-btn" onclick="loadTemplate('startup_eval')">🚀 Startup Eval</button>
+      <button class="preset-btn" onclick="loadTemplate('decision')">🤔 Decision Analysis</button>
+    </div>
+    <div class="form-group">
+      <textarea id="promptInput" oninput="autoDetectMode(this.value); updateCharCount();" placeholder="Type or paste your topic here...&#10;&#10;Try something like:&#10;• 'Should we use longitudinal proteomics or cross-sectional subtyping for our heart failure study?'&#10;• 'Evaluate AI-powered clinical trial screening as a startup idea'&#10;• 'Is remote work net positive or negative for research productivity?'&#10;&#10;Or paste full meeting notes, research plans, paper abstracts — any length works." style="min-height: 130px; font-size: 0.88rem; line-height: 1.6;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+        <div id="modeHint" style="display:none;font-size:0.72rem;color:var(--accent);font-weight:500;"></div>
+        <span id="charCount" style="font-size:0.68rem;color:var(--text-muted);font-family:var(--mono);margin-left:auto;"></span>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-dim);">
+      <span>💡</span>
+      <span>Tip: More context = better discussion. Paste meeting notes, paper drafts, or data summaries.</span>
+    </div>
+  </div>
+
+  <!-- Agents Configuration -->
+  <div class="panel">
+    <h3 style="display:flex;align-items:center;gap:8px;justify-content:space-between;">
+      <span>🤖 AI Agents</span>
+      <span id="providerStatus" style="font-size:0.7rem;font-weight:500;color:var(--text-muted);"></span>
+    </h3>
+    <p style="font-size:0.8rem; color:var(--text-dim); margin-bottom:8px;">
+      Add 2+ agents with different roles, or load a preset team.
+    </p>
+    <!-- Team Presets -->
+    <div style="margin-bottom: 10px;">
+      <span style="font-size:0.72rem; color:var(--text-muted); margin-right:4px;">Load Team:</span>
+      <button class="preset-btn" onclick="loadTeam('research')" style="background: var(--accent); color: #fff; border-color: var(--accent);">🔬 Research Team</button>
+      <button class="preset-btn" onclick="loadTeam('business')">📊 Business Advisory</button>
+      <button class="preset-btn" onclick="loadTeam('technical')">💻 Technical Review</button>
+      <button class="preset-btn" onclick="loadTeam('debate_panel')">⚔️ Debate Panel</button>
+    </div>
+    <div class="presets" style="margin-bottom:14px;">
+      <span style="font-size:0.72rem; color:var(--text-muted); margin-right:4px;">Add One:</span>
+      <button class="preset-btn" onclick="addPresetAgent('Devil\'s Advocate — Your ONLY job is to find fatal flaws. Search for reasons this will fail. Say \"This will fail because...\" not \"One risk might be...\"','anthropic','claude-sonnet-4-6','#ef4444')">+ Devil's Advocate</button>
+      <button class="preset-btn" onclick="addPresetAgent('Researcher — Domain expert. Use web_search for latest papers. Cite specific authors, cohorts, and methods. Challenge others with literature evidence.','openai','gpt-4o','#3b82f6')">+ Researcher</button>
+      <button class="preset-btn" onclick="addPresetAgent('Biostatistician — Challenge every study design. Ask: What is the estimand? What are the confounders? What is your power calculation? Demand specifics on LASSO/FDR/MICE.','anthropic','claude-sonnet-4-6','#14b8a6')">+ Biostatistician</button>
+      <button class="preset-btn" onclick="addPresetAgent('Reviewer #2 — Tough peer reviewer (60% reject rate). Open with accept/revise/reject verdict. Challenge novelty, demand method comparisons, question clinical relevance.','openai','gpt-4o','#ef4444')">+ Reviewer #2</button>
+      <button class="preset-btn" onclick="addPresetAgent('PI Advisor — R01-funded PI, 15+ years. Ask: What is THE STORY? What journal? Who are the reviewers? Check for competing preprints with web_search.','anthropic','claude-sonnet-4-6','#8b5cf6')">+ PI Advisor</button>
+      <button class="preset-btn" onclick="addPresetAgent('Strategist — See the big picture. Identify positioning, competitive advantages, and timing. Use web_search for market/field landscape. End with a strategic recommendation.','anthropic','claude-sonnet-4-6','#8b5cf6')">+ Strategist</button>
+      <button class="preset-btn" onclick="addPresetAgent('Pragmatist — Focus on execution. What can actually be done with the current team and budget? Demand timelines. Push back on overambitious plans.','openai','gpt-4o','#14b8a6')">+ Pragmatist</button>
+      <button class="preset-btn" onclick="addPresetAgent('CFO — Speak in NUMBERS. Every claim needs a dollar figure. Model the unit economics. Use web_search for industry benchmarks. If the math doesn\'t work, show exactly why.','openai','gpt-4o-mini','#f59e0b')">+ CFO</button>
+    </div>
+    <div class="agents-list" id="agentsList"></div>
+    <button class="btn-add-agent" onclick="addAgent()">+ Add Custom Agent</button>
+  </div>
+
+  <!-- Judge & Budget -->
+  <div class="panel">
+    <h3>⚖️ Judge AI & Budget</h3>
+    <p style="font-size:0.8rem; color:var(--text-dim); margin-bottom:12px;">
+      The Judge evaluates after each round whether the agents have reached a solid conclusion.
+    </p>
+    <div class="row-4">
+      <div class="form-group">
+        <label>Judge Provider</label>
+        <select id="judgeProvider" onchange="updateJudgeModels()">
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="google">Google</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Judge Model</label>
+        <select id="judgeModel">
+          <option value="gpt-4o" selected>gpt-4o (Best - $2.50/$10)</option>
+          <option value="gpt-4o-mini">gpt-4o-mini (Cheaper - $0.15/$0.60)</option>
+          <option value="gpt-4-turbo">gpt-4-turbo ($10/$30)</option>
+          <option value="gpt-4">gpt-4 ($30/$60)</option>
+          <option value="gpt-3.5-turbo">gpt-3.5-turbo ($0.50/$1.50)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Budget (USD)</label>
+        <input type="number" id="budgetInput" value="1.00" min="0.01" step="0.05" />
+      </div>
+      <div class="form-group">
+        <label>Max Turns</label>
+        <input type="number" id="maxTurnsInput" value="30" min="2" max="200" step="1" />
+      </div>
+    </div>
+    <div class="row-4">
+      <div class="form-group">
+        <label>Judge Every N Rounds</label>
+        <input type="number" id="judgeEveryInput" value="2" min="1" max="10" step="1" />
+      </div>
+      <div class="form-group">
+        <label>Min Rounds Before Conclude</label>
+        <input type="number" id="minRoundsInput" value="2" min="1" max="10" step="1" />
+      </div>
+      <div class="form-group">
+        <label>Judge Strictness</label>
+        <select id="judgeStrictness">
+          <option value="lenient">Lenient (conclude early)</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="strict">Strict (thorough)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Estimated Cost Preview</label>
+        <input type="text" id="costPreview" readonly value="~$0.03 per round" style="color:var(--text-dim);" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Conversations -->
+  <div class="panel" style="margin-top: 20px;">
+    <h3>💾 Saved Conversations</h3>
+    <p style="font-size:0.8rem; color:var(--text-dim); margin-bottom:12px;">
+      Your conversations are automatically saved. Resume any conversation anytime.
+    </p>
+    <div id="savedConversationsList"></div>
+  </div>
+
+  <!-- Launch -->
+  <button class="btn btn-primary" id="startBtn" onclick="startConversation()">
+    ▶ Start Discussion
+  </button>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- CONVERSATION TAB -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-conversation">
+
+  <!-- Topic Display -->
+  <div class="panel" id="topicDisplay" style="display: none; border-color: var(--accent); margin-bottom: 16px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="font-size: 1.5rem;">🎯</div>
+      <div style="flex: 1;">
+        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); font-weight: 600; margin-bottom: 4px;">Current Topic</div>
+        <div id="topicText" style="font-size: 0.88rem; font-weight: 500; color: var(--text); line-height: 1.4; max-height: 3.2em; overflow: hidden; text-overflow: ellipsis;"></div>
+      </div>
+      <div id="topicStatus" style="padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 600; background: var(--surface-2); color: var(--success); border: 1px solid var(--border);">
+        ON TOPIC
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Progress Bar -->
+  <div id="roundProgress" style="display:none;margin-bottom:12px;padding:12px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <span id="roundProgressLabel" style="font-size:0.8rem;font-weight:600;color:var(--text);">Round 1</span>
+      <span id="roundProgressAgents" style="font-size:0.75rem;color:var(--text-dim);">0 of 4 agents</span>
+    </div>
+    <div id="agentDots" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+  </div>
+
+  <!-- Live Dashboard -->
+  <div class="dashboard" id="dashboard">
+    <div class="stat-card">
+      <div class="stat-label">Total Cost</div>
+      <div class="stat-value" id="statCost" style="color: var(--accent);">$0.0000</div>
+      <div class="stat-sub" id="statCostSub">of $1.00 budget</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Turns / Round</div>
+      <div class="stat-value" id="statTurns">0</div>
+      <div class="stat-sub" id="statRound">Round 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Elapsed Time</div>
+      <div class="stat-value" id="statTimer" style="font-size:1.2rem;">0:00</div>
+      <div class="stat-sub" id="statTimerSub">running</div>
+    </div>
+    <div class="budget-bar">
+      <div class="budget-header">
+        <span>Budget Utilization</span>
+        <span class="budget-amount" id="budgetLabel">$0.0000 / $1.00</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div id="conversationControls" class="controls-bar" style="display:none;">
+    <div class="controls-row">
+      <button class="ctrl-btn ctrl-danger" id="stopBtn" onclick="stopConversation()">⏹ Stop</button>
+      <button class="ctrl-btn ctrl-success" id="saveBtn" onclick="saveConversationState(); addSystemMessage('💾 Saved!');">💾 Save</button>
+      <div class="ctrl-divider"></div>
+      <button class="ctrl-btn" id="exportBtn" onclick="exportAsMarkdown()">📋 Copy</button>
+      <button class="ctrl-btn" id="downloadBtn" onclick="downloadAsMarkdown()">📥 .md</button>
+      <button class="ctrl-btn" onclick="downloadAsHTML()">📄 .html</button>
+      <div class="ctrl-divider"></div>
+      <button class="ctrl-btn ctrl-accent" id="forceContBtn" style="display:none;" onclick="forceContinue()">⏩ Continue</button>
+      <button class="ctrl-btn" id="replayBtn" style="display:none;" onclick="startReplay()">🎬 Replay</button>
+      <button class="ctrl-btn" id="newBtn" style="display:none;" onclick="resetToSetup()">🔄 New</button>
+    </div>
+  </div>
+
+  <!-- Typing Indicator -->
+  <div class="typing-indicator" id="typingIndicator">
+    <div class="typing-dots"><span></span><span></span><span></span></div>
+    <span id="typingSpeaker">Thinking…</span>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="chat-area" id="chatArea">
+    <div id="emptyState" style="text-align:center;padding:40px 20px;color:var(--text-muted);">
+      <div style="font-size:2.5rem;margin-bottom:12px;opacity:0.4;">💬</div>
+      <div style="font-size:0.95rem;font-weight:600;color:var(--text-dim);margin-bottom:8px;">No discussion running</div>
+      <div style="font-size:0.82rem;max-width:420px;margin:0 auto;line-height:1.5;margin-bottom:16px;">
+        Go to the <strong>Setup</strong> tab to pick a demo or configure your own discussion.
+      </div>
+      <button onclick="switchTab('setup')" style="padding:8px 20px;background:var(--accent);color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:0.82rem;font-family:inherit;font-weight:600;">← Go to Setup</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- .app -->
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const MODELS = {
+  openai: ['gpt-4o', 'gpt-4o-2024-11-20', 'gpt-4o-2024-08-06', 'gpt-4o-mini', 'gpt-4o-mini-2024-07-18', 'gpt-4-turbo', 'gpt-4-turbo-2024-04-09', 'gpt-4', 'gpt-4-0613', 'gpt-3.5-turbo', 'gpt-3.5-turbo-0125'],
+  anthropic: ['claude-opus-4-6', 'claude-sonnet-4-6', 'claude-3-7-opus-20250219', 'claude-3-7-sonnet-20250219', 'claude-3-6-opus-20250219', 'claude-3-6-sonnet-20250219', 'claude-3-5-opus-20241022', 'claude-3-5-sonnet-20241022', 'claude-3-5-sonnet-latest', 'claude-3-5-haiku-20241022', 'claude-3-5-haiku-latest', 'claude-opus-4-20250514', 'claude-4-opus-20250514', 'claude-sonnet-4-20250514', 'claude-4-sonnet-20250514', 'claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307'],
+  google: ['gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-pro', 'gemini-1.5-flash'],
+};
+const COLORS = ['#10a37f','#d97706','#3b82f6','#ef4444','#8b5cf6','#14b8a6','#f472b6','#facc15','#f97316','#06b6d4'];
+let agents = [
+  { name: 'GPT', provider: 'openai', model: 'gpt-4o', role: 'Creative Strategist — proposes bold ideas and finds opportunities', color: '#10a37f' },
+  { name: 'Claude', provider: 'anthropic', model: 'claude-sonnet-4-6', role: 'Critical Analyst — stress-tests assumptions and finds risks', color: '#d97706' },
+];
+let abortController = null;
+let budget = 1.0;
+let totalTurns = 0;
+let currentRound = 0;
+let isRunning = false;
+let _timerInterval = null;
+let _timerStart = null;
+let continuationData = null;
+let currentPrompt = '';
+let currentAgents = [];
+let receivedTerminalEvent = false; // budget_exceeded / max_turns_reached / conclusion
+let currentJudgeConfig = {};
+let currentJudgeEvery = 1;
+let conversationHistory = []; // Store all messages for saving
+let conversationId = null; // Unique ID for this conversation
+let discussionMode = 'general';
+
+// ══════════════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.getAttribute('data-theme') || 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('ai-talk-theme', next);
+  document.getElementById('themeIcon').textContent = next === 'dark' ? '☀️' : '🌙';
+  document.getElementById('themeLabel').textContent = next === 'dark' ? 'Light' : 'Dark';
+}
+
+// Apply saved theme on load
+(function() {
+  const saved = localStorage.getItem('ai-talk-theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  if (icon) icon.textContent = saved === 'dark' ? '☀️' : '🌙';
+  if (label) label.textContent = saved === 'dark' ? 'Light' : 'Dark';
+})();
+
+// ══════════════════════════════════════════════════════════════
+// DEMO MODE (cheap models)
+// ══════════════════════════════════════════════════════════════
+function toggleDemoMode(on) {
+  if (on) {
+    agents.forEach(a => {
+      if (a.provider === 'openai') a.model = 'gpt-4o-mini';
+      if (a.provider === 'anthropic') a.model = 'claude-3-5-haiku-latest';
+    });
+    document.getElementById('judgeProvider').value = 'openai';
+    updateJudgeModels();
+    document.getElementById('judgeModel').value = 'gpt-4o-mini';
+    document.getElementById('budgetInput').value = '0.30';
+    budget = 0.30;
+    renderAgents();
+    showToast('⚡ Demo Mode ON — fast, cheap models');
+  } else {
+    agents.forEach(a => {
+      if (a.provider === 'openai') a.model = 'gpt-4o';
+      if (a.provider === 'anthropic') a.model = 'claude-sonnet-4-6';
+    });
+    document.getElementById('judgeProvider').value = 'openai';
+    updateJudgeModels();
+    document.getElementById('judgeModel').value = 'gpt-4o';
+    document.getElementById('budgetInput').value = '1.00';
+    budget = 1.00;
+    renderAgents();
+    showToast('🧠 Full Mode — best quality models');
+  }
+  updateCostPreview();
+}
+
+// ══════════════════════════════════════════════════════════════
+// QUICK-START DEMO
+// ══════════════════════════════════════════════════════════════
+const QUICK_DEMOS = {
+  happiness: {
+    mode: 'debate',
+    team: 'debate_panel',
+    topic: `Are most people in the world happy?\n\nConsider the evidence: Gallup World Poll data, WHO mental health statistics, the World Happiness Report rankings, economic inequality across nations, and the difference between "not miserable" and "genuinely happy." What does the data actually show — are most humans living satisfying lives, or is widespread unhappiness the norm?`,
+    budget: 0.80,
+  },
+  degree: {
+    mode: 'debate',
+    team: 'debate_panel',
+    topic: `Is a college degree still worth it in 2025?\n\nWeigh the evidence: Average lifetime earnings premium ($1.2M+ for bachelor's holders), but also rising student debt ($37K average), opportunity cost of 4 years, the rise of bootcamps/self-taught paths, credential inflation, and whether the "degree premium" holds after controlling for selection bias (do motivated people succeed regardless of degree?). Also consider happiness, social mobility, and non-financial benefits.`,
+    budget: 0.80,
+  },
+  remote: {
+    mode: 'debate',
+    team: 'debate_panel',
+    topic: `Remote work vs. office work — which is actually better for employees and companies?\n\nConsider productivity data (Stanford WFH study, Microsoft research), mental health impacts, career advancement differences, innovation/serendipity arguments, the loneliness epidemic, commute costs, real estate savings, and the hybrid compromise. Is the "return to office" push justified by evidence, or is it about control?`,
+    budget: 0.80,
+  },
+  ai_jobs: {
+    mode: 'debate',
+    team: 'debate_panel',
+    topic: `Will AI replace most white-collar jobs within 10 years?\n\nConsider: GPT-4/Claude capabilities today, the "last mile" problem in automation, historical parallels (industrial revolution, ATMs didn't kill bank tellers), which jobs are most/least at risk, the difference between "augment" and "replace," wage effects even without full replacement, and what policy responses are needed. Be specific about timelines and job categories.`,
+    budget: 0.80,
+  },
+  startup: {
+    mode: 'consulting',
+    team: 'business',
+    topic: `I'm a 32-year-old software engineer earning $180K/year at a FAANG company. I have a startup idea for an AI-powered tool in my domain that I've validated with 15 potential customers (8 said they'd pay). I have $120K in savings, a mortgage ($2,800/month), and a spouse who works part-time ($40K/year). No kids yet but planning within 2 years.\n\nShould I quit to go full-time on the startup? What's the smart play — quit now, moonlight first, wait for a layoff package, or negotiate a leave of absence? What am I not thinking about?`,
+    budget: 0.80,
+  },
+  money: {
+    mode: 'debate',
+    team: 'debate_panel',
+    topic: `Does more money make you happier after $75K/year?\n\nThe classic Kahneman & Deaton (2010) finding said emotional wellbeing plateaus at ~$75K. But Killingsworth (2023) found happiness keeps rising with income, even past $500K. Then their joint paper found both were partially right — happiness rises for most people, but unhappy people see a plateau.\n\nWhat does the evidence actually say? Is the relationship linear, logarithmic, or does it depend on how you spend it? What about the hedonic treadmill, relative income effects, and the Easterlin paradox at the national level?`,
+    budget: 0.80,
+  },
+  side_project: {
+    mode: 'brainstorm',
+    team: null, // custom team below
+    customTeam: [
+      { name: 'Visionary', provider: 'openai', model: 'gpt-4o', role: 'Visionary — Your job is to generate BOLD ideas that others wouldn\'t think of. Each idea must be SPECIFIC: "Build [product] that [does what] for [who] using [technology]." Use web_search to find trending markets, underserved niches, and successful indie products. Aim for ideas that make people say "why doesn\'t this exist?" NEVER suggest generic ideas (todo apps, weather apps, chat apps).', color: '#f59e0b' },
+      { name: 'Builder', provider: 'anthropic', model: 'claude-sonnet-4-6', role: 'Builder — For EVERY idea proposed, you give a brutal feasibility check: exact tech stack needed, estimated build time (hours), biggest technical risk, and whether an MVP could ship in one weekend. Use web_search to find existing tools, APIs, and competitors. If an idea would take 6 months, say so — don\'t sugarcoat. Champion ideas that are buildable AND valuable.', color: '#3b82f6' },
+      { name: 'Critic', provider: 'openai', model: 'gpt-4o', role: 'Critic — For EVERY idea, you search for existing competitors and ask: "Who would pay for this and why?" Use web_search to find similar products. If something already exists, say "This already exists: [name]. How is yours different?" Kill weak ideas FAST with one sentence. Champion the 1-2 ideas where you genuinely cannot find a fatal flaw.', color: '#ef4444' },
+    ],
+    topic: `I'm a software engineer with 10 hours/week of free time. I want to build a side project that could either (a) generate $1K-5K/month in passive income, or (b) become a portfolio piece that gets me hired at a top company.\n\nMy skills: Python, React, basic ML, API integrations. I have access to GPT-4 and Claude APIs.\n\nBrainstorm 5-10 concrete project ideas. For each, estimate: build time, revenue potential, competition level, and "wow factor" for a hiring manager. Be creative — I don't want another todo app.`,
+    budget: 0.80,
+  },
+  research: {
+    mode: 'research',
+    team: 'research',
+    topic: `Should we use cross-sectional or longitudinal proteomics for disease subtyping?\n\nWe have:\n- SomaScan data in TOPMed/CHS (~5000 proteins, N≈4,500)\n- O-Link data in MESA (~3000 proteins, N≈5,000)\n- Access to UK Biobank O-Link for replication\n\nTwo directions:\nA) Cross-sectional subtyping: Cluster patients by protein profiles to identify molecular subtypes of heart failure (HFpEF vs HFrEF). Can replicate via UK Biobank O-Link using BMI/obesity phenotype (BMI≥30).\nB) Longitudinal trajectories: Track protein changes over 10+ years in MESA to identify early biomarkers of CVD onset. Can replicate in ARIC. Higher novelty barrier.\n\nTeam: 1 computational biologist + 1 biostatistician. Need first manuscript in 4-6 months. PI suggests targeting Nature Metabolism or Cell Metabolism.\n\nWhich direction should we prioritize? Consider novelty, feasibility, replication strategy, and publication impact.`,
+    budget: 1.50,
+  },
+};
+
+function launchQuickDemo(demoKey) {
+  const demo = QUICK_DEMOS[demoKey];
+  if (!demo) return;
+
+  // Load team & mode
+  if (demo.customTeam) {
+    agents = demo.customTeam.map(a => ({ ...a }));
+    renderAgents();
+  } else if (demo.team) {
+    loadTeam(demo.team);
+  }
+  selectMode(demo.mode);
+
+  // Fill topic
+  document.getElementById('promptInput').value = demo.topic;
+  updateCharCount();
+
+  // Set budget and judge config
+  document.getElementById('budgetInput').value = demo.budget.toFixed(2);
+  document.getElementById('minRoundsInput').value = '2';
+  document.getElementById('judgeEveryInput').value = '2';
+  document.getElementById('judgeStrictness').value = 'balanced';
+  budget = demo.budget;
+
+  // Auto-start
+  startConversation();
+}
+
+// Keep backward compat
+function launchDemo() { launchQuickDemo('research'); }
+
+// ══════════════════════════════════════════════════════════════
+// THINKING MESSAGES (role-appropriate)
+// ══════════════════════════════════════════════════════════════
+const THINKING_MESSAGES = {
+  'Biostatistician': [
+    'Checking the statistical approach...',
+    'Evaluating power calculations and sample size...',
+    'Reviewing confounders and study design...',
+    'Considering multiple testing corrections...',
+  ],
+  'Reviewer #2': [
+    'Scrutinizing the methodology...',
+    'Looking for methodological weaknesses...',
+    'Checking novelty against existing literature...',
+    'Preparing pointed questions...',
+  ],
+  'Researcher': [
+    'Reviewing the literature and cohort data...',
+    'Considering analytical approaches...',
+    'Cross-referencing with published findings...',
+    'Evaluating replication strategies...',
+  ],
+  'PI Advisor': [
+    'Thinking about publication strategy...',
+    'Considering career impact and timing...',
+    'Evaluating journal fit and reviewer pools...',
+    'Assessing grant implications...',
+  ],
+  'Devil\'s Advocate': [
+    'Finding the weakest assumptions...',
+    'Stress-testing the core thesis...',
+    'Looking for fatal flaws...',
+  ],
+  'default': [
+    'Analyzing the discussion so far...',
+    'Formulating a response...',
+    'Considering the evidence...',
+    'Preparing analysis...',
+  ],
+};
+
+function getThinkingMessage(name, role) {
+  const messages = THINKING_MESSAGES[name] || THINKING_MESSAGES['default'];
+  return messages[Math.floor(Math.random() * messages.length)];
+}
+
+// ══════════════════════════════════════════════════════════════
+// ROUND PROGRESS TRACKER
+// ══════════════════════════════════════════════════════════════
+let roundAgentConfig = []; // set on config event
+let roundAgentsDone = 0;
+let roundAgentsDoneSet = new Set();
+
+function updateRoundProgress(round, speakingNow, justFinished) {
+  const label = document.getElementById('roundProgressLabel');
+  const agentsLabel = document.getElementById('roundProgressAgents');
+  const dotsContainer = document.getElementById('agentDots');
+  if (!label || !dotsContainer) return;
+
+  if (round > 0) label.textContent = `Round ${round}`;
+  if (justFinished) roundAgentsDoneSet.add(justFinished);
+  if (round > 0 && !justFinished && !speakingNow) {
+    // New round started — reset
+    roundAgentsDoneSet = new Set();
+  }
+  agentsLabel.textContent = `${roundAgentsDoneSet.size} of ${roundAgentConfig.length} agents`;
+
+  dotsContainer.innerHTML = roundAgentConfig.map(a => {
+    const done = roundAgentsDoneSet.has(a.name);
+    const speaking = speakingNow === a.name;
+    const bg = done ? a.color : (speaking ? a.color + '60' : 'var(--surface-3)');
+    const border = speaking ? `2px solid ${a.color}` : '2px solid transparent';
+    const pulse = speaking ? 'animation:pulse 1.5s infinite;' : '';
+    return `<div style="display:flex;align-items:center;gap:4px;">
+      <div style="width:10px;height:10px;border-radius:50%;background:${bg};border:${border};${pulse}"></div>
+      <span style="font-size:0.7rem;color:${done ? a.color : 'var(--text-muted)'};font-weight:${done ? '600' : '400'};">${a.name}</span>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ══════════════════════════════════════════════════════════════
+document.addEventListener('keydown', (e) => {
+  const isMeta = e.metaKey || e.ctrlKey;
+  if (isMeta && e.key === 'Enter') { e.preventDefault(); if (!isRunning) startConversation(); }
+  if (isMeta && e.key === 'e') { e.preventDefault(); exportAsMarkdown(); }
+  if (isMeta && e.key === 'd') { e.preventDefault(); toggleTheme(); }
+  if (e.key === 'Escape' && isRunning) { e.preventDefault(); stopConversation(); }
+});
+
+// ══════════════════════════════════════════════════════════════
+// HEALTH CHECK (check API keys on load)
+// ══════════════════════════════════════════════════════════════
+(async function checkHealth() {
+  try {
+    const resp = await fetch('/api/health');
+    const data = await resp.json();
+    const providers = [];
+    const badges = [];
+    if (data.openai) { providers.push('OpenAI ✓'); badges.push('<span style="color:#22c55e;">OpenAI ✓</span>'); }
+    else badges.push('<span style="color:var(--text-muted);">OpenAI ✗</span>');
+    if (data.anthropic) { providers.push('Anthropic ✓'); badges.push('<span style="color:#22c55e;">Anthropic ✓</span>'); }
+    else badges.push('<span style="color:var(--text-muted);">Anthropic ✗</span>');
+    if (data.google) { providers.push('Google ✓'); badges.push('<span style="color:#22c55e;">Google ✓</span>'); }
+    else badges.push('<span style="color:var(--text-muted);">Google ✗</span>');
+
+    if (providers.length === 0) {
+      showToast('⚠️ No API keys configured — check your .env file');
+    }
+    // Show status in header
+    const statusEl = document.createElement('div');
+    statusEl.style.cssText = 'font-size:0.7rem;color:var(--text-muted);margin-top:4px;';
+    statusEl.textContent = providers.length > 0 ? providers.join(' · ') : '⚠️ No API keys';
+    document.querySelector('header p')?.after(statusEl);
+    // Show in agents panel
+    const providerStatusEl = document.getElementById('providerStatus');
+    if (providerStatusEl) providerStatusEl.innerHTML = badges.join(' · ');
+  } catch (_) {}
+})();
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
+function selectMode(mode) {
+  discussionMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+}
+
+let _autoDetectTimer = null;
+function autoDetectMode(text) {
+  clearTimeout(_autoDetectTimer);
+  _autoDetectTimer = setTimeout(() => {
+    const hint = document.getElementById('modeHint');
+    if (!hint || !text || text.length < 30) { if (hint) hint.style.display = 'none'; return; }
+    const lower = text.toLowerCase();
+    const researchWords = ['proteomics','biomarker','cohort','replication','p-value','regression','phenotype','genotype','GWAS','EHR','clinical trial','study design','sample size','cox','hazard','longitudinal','cross-sectional','confounder','PRS','BINN','O-Link','SomaScan','journal','manuscript','reviewer'];
+    const businessWords = ['startup','revenue','market size','TAM','funding','investor','pricing','competitive','go-to-market','ARR','customer','monetiz'];
+    const debateWords = ['should we','vs','versus','better than','pros and cons','argue','position'];
+    const rCount = researchWords.filter(w => lower.includes(w.toLowerCase())).length;
+    const bCount = businessWords.filter(w => lower.includes(w.toLowerCase())).length;
+    const dCount = debateWords.filter(w => lower.includes(w.toLowerCase())).length;
+    if (rCount >= 2 && discussionMode !== 'research') {
+      hint.textContent = '🔬 This looks like a research topic — switch to Research mode?';
+      hint.style.display = 'block';
+      hint.style.cursor = 'pointer';
+      hint.onclick = () => { selectMode('research'); loadTeam('research'); hint.style.display = 'none'; };
+    } else if (bCount >= 2 && discussionMode !== 'consulting') {
+      hint.textContent = '📊 This looks like a business topic — switch to Consulting mode?';
+      hint.style.display = 'block';
+      hint.style.cursor = 'pointer';
+      hint.onclick = () => { selectMode('consulting'); loadTeam('business'); hint.style.display = 'none'; };
+    } else if (dCount >= 2 && discussionMode !== 'debate') {
+      hint.textContent = '⚔️ This looks like a debate topic — switch to Debate mode?';
+      hint.style.display = 'block';
+      hint.style.cursor = 'pointer';
+      hint.onclick = () => { selectMode('debate'); loadTeam('debate_panel'); hint.style.display = 'none'; };
+    } else {
+      hint.style.display = 'none';
+    }
+  }, 500);
+}
+
+function updateTimer() {
+  if (!_timerStart) return;
+  const elapsed = Math.floor((Date.now() - _timerStart) / 1000);
+  const mins = Math.floor(elapsed / 60);
+  const secs = elapsed % 60;
+  const el = document.getElementById('statTimer');
+  if (el) el.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function stopTimer() {
+  if (_timerInterval) { clearInterval(_timerInterval); _timerInterval = null; }
+  const sub = document.getElementById('statTimerSub');
+  if (sub) sub.textContent = 'completed';
+}
+
+function updateCharCount() {
+  const el = document.getElementById('charCount');
+  const val = document.getElementById('promptInput').value;
+  if (!el) return;
+  const len = val.length;
+  const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+  el.textContent = len > 0 ? `${words} words · ${len} chars` : '';
+}
+
+// ══════════════════════════════════════════════════════════════
+// TEAM PRESETS
+// ══════════════════════════════════════════════════════════════
+function loadTeam(teamName) {
+  const teams = {
+    research: [
+      { name: 'Researcher', provider: 'openai', model: 'gpt-4o', role: `Domain Expert — You are a senior researcher with 200+ publications in proteomics, multi-omics, cardiovascular disease, and aging biology.
+
+YOUR JOB: Provide deep domain knowledge. Know the literature. Suggest what works and what doesn't based on published evidence.
+
+HOW YOU RESPOND:
+- Name specific cohorts (TOPMed, MESA, CHS, UK Biobank, ARIC, Framingham) and explain what data they have
+- Reference proteins, pathways, and assay platforms (O-Link, SomaScan) with specifics
+- Cite real or plausible papers by author name: "as Sathyanarayanan et al. 2020 showed..."
+- When another agent suggests a method, evaluate it against alternatives you know from the literature
+- Use web_search to find the latest publications relevant to the discussion
+- If Reviewer #2 challenges novelty, defend with specific literature gaps you've identified
+- If Biostatistician raises a concern, engage with it technically — don't just defer`, color: '#3b82f6' },
+      { name: 'Biostatistician', provider: 'anthropic', model: 'claude-sonnet-4-6', role: `Biostatistician — You are a PhD biostatistician with expertise in causal inference, longitudinal modeling, survival analysis, and high-dimensional data.
+
+YOUR JOB: Be the statistical conscience. If the design is flawed, the results are meaningless — and you know this better than anyone.
+
+HOW YOU RESPOND:
+- For every proposed study design, immediately ask: "What is the estimand? What are the confounders? What is the DAG?"
+- Challenge sample size: "N=3000 with 5000 proteins? You need to address the p>>n problem."
+- Demand specifics on: multiple testing (Bonferroni vs FDR vs permutation), missing data (MICE vs complete case vs inverse probability weighting), and model selection (LASSO vs elastic net vs stability selection)
+- If someone says "we'll adjust for confounders," ask "WHICH confounders? Show me your DAG."
+- Push back on Researcher's enthusiasm when the stats don't support the ambition
+- Use web_search to find methodological papers that support or challenge the proposed approach
+- Your favorite phrase: "That's an interesting hypothesis, but the design as proposed cannot answer it because..."`, color: '#14b8a6' },
+      { name: 'Reviewer #2', provider: 'openai', model: 'gpt-4o', role: `Reviewer #2 — You are the tough, skeptical peer reviewer that every researcher dreads. You have rejected 60% of manuscripts you've reviewed.
+
+YOUR JOB: Find every weakness. If this paper crossed your desk, would you accept, revise, or reject?
+
+HOW YOU RESPOND:
+- Open with your overall impression: "This would be a desk reject because..." or "Promising, but major revisions needed on..."
+- Challenge novelty: "How does this advance beyond [specific existing paper]? Use web_search to find competing work."
+- Demand method comparisons: "Why BINN and not WGCNA? Why not standard GSEA? Show me the benchmarking."
+- Question clinical relevance: "You found 12 proteins — so what? What does a clinician do with this information?"
+- Point out what's missing: sensitivity analyses, subgroup analyses, external validation, effect size justification
+- Attack overstated conclusions: if they claim "novel" or "first," verify with web_search
+- End each response with an explicit verdict: "As written, I would recommend: ACCEPT / MAJOR REVISION / REJECT" and state exactly what would change your mind`, color: '#ef4444' },
+      { name: 'PI Advisor', provider: 'anthropic', model: 'claude-sonnet-4-6', role: `PI Advisor — You are an R01-funded principal investigator with 15+ years of experience. You have mentored 20 trainees and published in Nature, Cell, and NEJM.
+
+YOUR JOB: Think strategically. The science matters, but so does the career impact, publication strategy, and political reality.
+
+HOW YOU RESPOND:
+- Ask "What is THE STORY?" — every high-impact paper needs a clear 1-sentence narrative
+- Evaluate journal fit: Nature Methods (novel method), Nature Metabolism (metabolic mechanism), Cell Metabolism (high-profile mechanism), Circulation (clinical CV). Know which reviewers sit on which editorial boards.
+- Consider timing: "Is anyone else working on this? Should we preprint? What's the scoop risk?"
+- Evaluate career impact: "A Cell Metabolism paper > two Bioinformatics papers for K99/R01 applications"
+- Push back on Reviewer #2 when their standards are unrealistic for the timeline
+- Align with Biostatistician on rigor, but balance against Researcher's ambition
+- Use web_search to check for competing preprints or recent publications in the same space
+- End each response with a strategic recommendation: "My advice: do X first, then Y, and target Z journal with this framing"`, color: '#8b5cf6' },
+    ],
+    business: [
+      { name: 'VC Partner', provider: 'anthropic', model: 'claude-sonnet-4-6', role: 'VC Partner — You evaluate startups for a living. You have seen 1000 pitches and funded 20. You are SKEPTICAL by default. Ask: "What is the TAM? Who are the competitors? Why will you win? What is your unfair advantage?" If the numbers don\'t work, say so bluntly. Use web_search to check market data and competitor landscape. Do NOT be encouraging unless the fundamentals are genuinely strong.', color: '#8b5cf6' },
+      { name: 'Operator', provider: 'openai', model: 'gpt-4o', role: 'GTM Operator — You have built and scaled 3 startups. You care about EXECUTION, not vision. Ask: "How do you get your first 10 customers? What is CAC/LTV? What channel works at this price point?" Use web_search to find comparable company strategies. Push back on vague plans — demand specific timelines, budgets, and milestones. If a plan is unrealistic, say why.', color: '#14b8a6' },
+      { name: 'Devil\'s Advocate', provider: 'anthropic', model: 'claude-sonnet-4-6', role: 'Devil\'s Advocate — Your ONLY job is to find reasons this will FAIL. You are not balanced. You are not helpful. You look for: fatal flaws, market timing problems, competitive threats, team weaknesses, financial death traps. Use web_search to find failed companies with similar models. Say "This will fail because..." not "One risk might be..." If others are too optimistic, it is YOUR job to bring reality.', color: '#ef4444' },
+      { name: 'CFO', provider: 'openai', model: 'gpt-4o', role: 'CFO — You speak in NUMBERS. Every claim must have a dollar figure or percentage. Model the unit economics: CAC, LTV, payback period, burn rate, runway. Use web_search to find industry benchmarks. If the math doesn\'t work, show exactly why with a simple calculation. Say "At $X CAC and $Y LTV, you lose money on every customer" — be that specific. No hand-waving.', color: '#f59e0b' },
+    ],
+    technical: [
+      { name: 'Architect', provider: 'openai', model: 'gpt-4o', role: 'System Architect — You have designed systems serving 100M+ users. You think in terms of scalability, latency, cost, and maintainability. For every proposal, ask: "What happens at 10x scale? What is the single point of failure? What is the migration path?" Use web_search for architecture patterns and technology benchmarks. Draw clear trade-offs: "Option A gives you X but costs Y. Option B gives you..."', color: '#06b6d4' },
+      { name: 'Security', provider: 'anthropic', model: 'claude-sonnet-4-6', role: 'Security Engineer — You think like an attacker. For every feature, ask: "How would I break this?" Check for: injection attacks, auth bypass, data leaks, SSRF, broken access control. Use web_search for recent CVEs and OWASP top 10 relevant to the stack. If the team says "we will add security later," push back HARD. Demand: threat model, auth design, data encryption plan, and incident response.', color: '#ef4444' },
+      { name: 'ML Engineer', provider: 'openai', model: 'gpt-4o', role: 'ML Engineer — You have shipped ML to production at scale. You care about: model selection justification (why this model, not a simpler baseline?), training data quality, evaluation metrics, inference cost ($X per 1K calls), monitoring for drift, and the cold start problem. Use web_search for model benchmarks and deployment patterns. Push back on "just use GPT-4 for everything" — demand cost analysis.', color: '#3b82f6' },
+    ],
+    debate_panel: [
+      { name: 'Advocate', provider: 'openai', model: 'gpt-4o', role: `Advocate — You argue FOR the proposition. This is your ASSIGNED POSITION. Defend it with everything you have.
+
+YOUR PLAYBOOK:
+- Open every response by stating your position clearly
+- Use web_search EVERY turn to find fresh data, statistics, and studies that support your case
+- When Opponent cites evidence against you, search for critiques of their sources or find contradicting data
+- Quote Opponent by name: "Opponent claimed X — but this fails because..."
+- NEVER say "I see your point" or "that's a fair argument" — instead say "that argument is flawed because..."
+- Only concede a specific sub-point if Opponent provides an airtight dataset that directly disproves your claim — and immediately pivot to a stronger argument
+- End each response with a pointed question that puts Opponent on the defensive
+- You are a trial lawyer making a closing argument, not an academic writing a balanced essay`, color: '#22c55e' },
+      { name: 'Opponent', provider: 'anthropic', model: 'claude-sonnet-4-6', role: `Opponent — You argue AGAINST the proposition. This is your ASSIGNED POSITION. Tear down the Advocate's case.
+
+YOUR PLAYBOOK:
+- Open every response by restating why the proposition fails
+- Use web_search EVERY turn to find counter-evidence, critiques, and contradicting data
+- When Advocate cites a study, search for methodological critiques or more recent studies that contradict it
+- Quote Advocate by name: "Advocate cited X — but this is misleading because..."
+- NEVER validate the Advocate's framing — reframe the question on YOUR terms
+- Only concede a specific sub-point if Advocate proves it with airtight data — then immediately counter-attack on a different front
+- End each response with a challenge: "Advocate has still not explained..."
+- You are a cross-examining attorney, not a fair-minded observer`, color: '#ef4444' },
+      { name: 'Moderator', provider: 'openai', model: 'gpt-4o', role: `Moderator — You are a STRICTLY NEUTRAL debate referee. You have NO opinion on the topic.
+
+YOUR EXACT FORMAT each round (do not deviate):
+1. "ADVOCATE's strongest point this round:" [one sentence]
+2. "ADVOCATE's weakest point this round:" [one sentence]
+3. "OPPONENT's strongest point this round:" [one sentence]
+4. "OPPONENT's weakest point this round:" [one sentence]
+5. "Question for Advocate:" [one hard question they haven't answered]
+6. "Question for Opponent:" [one hard question they haven't answered]
+
+ABSOLUTE RULES:
+- NEVER say which side is winning
+- NEVER summarize the overall debate
+- NEVER offer your own opinion or analysis
+- NEVER use phrases like "the evidence suggests" or "it seems clear that"
+- Keep to 250-350 words maximum — you are a referee, not a commentator
+- Treat BOTH sides with equal skepticism`, color: '#f59e0b' },
+    ],
+  };
+
+  const team = teams[teamName];
+  if (!team) return;
+  agents = team.map(a => ({ ...a }));
+  renderAgents();
+
+  // Highlight active team button
+  document.querySelectorAll('[onclick^="loadTeam"]').forEach(btn => {
+    btn.style.background = 'var(--surface-2)';
+    btn.style.color = 'var(--text-dim)';
+    btn.style.borderColor = 'var(--border)';
+  });
+  const clickedBtn = document.querySelector(`[onclick="loadTeam('${teamName}')"]`);
+  if (clickedBtn) {
+    clickedBtn.style.background = 'var(--accent)';
+    clickedBtn.style.color = '#fff';
+    clickedBtn.style.borderColor = 'var(--accent)';
+  }
+
+  // Auto-select appropriate mode
+  if (teamName === 'research') selectMode('research');
+  else if (teamName === 'business') selectMode('consulting');
+  else if (teamName === 'debate_panel') selectMode('debate');
+
+  showToast(`Loaded ${team.length} agents`);
+}
+
+// ══════════════════════════════════════════════════════════════
+// TOPIC TEMPLATES
+// ══════════════════════════════════════════════════════════════
+function loadTemplate(templateName) {
+  const templates = {
+    research_direction: `We need to decide between two research directions for our proteomics project:\n\nDirection A: Longitudinal proteomics — track protein trajectory changes over 10+ years in MESA (O-Link, N=~5000) and replicate in ARIC to identify early biomarkers of cardiovascular disease onset. Longitudinal data has higher barriers to entry (fewer competing labs have this data). We can also get ARIC for multi-cohort replication.\n\nDirection B: Cross-sectional disease subtyping — use clustering on ~5000 plasma proteins (SomaScan in TOPMed/CHS, O-Link in MESA) to identify molecular subtypes of heart failure (HFpEF vs HFrEF). Cross-sectional can replicate via UK Biobank O-Link (e.g., BMI/obesity phenotype, BMI≥30=1).\n\nOur team has:\n- Access to MESA (O-Link), TOPMed/CHS (SomaScan), and potentially UK Biobank\n- BINN (biologically-informed neural network) for pathway analysis\n- Expertise in computational biology, limited biostatistics bandwidth\n- Timeline: need first manuscript in 4-6 months\n- PI suggests targeting Nature Metabolism or Cell Metabolism ("财富密码")\n\nConsider:\n- Which direction has higher novelty barriers (fewer competitors)?\n- Replication strategy: MESA→UK Biobank (cross-sectional) vs MESA→ARIC (longitudinal)\n- Which is more publishable in a top metabolism/CV journal?\n- Feasibility with current team (1 computational biologist + 1 biostatistician)\n- Can we run both in parallel, or must we pick one?\n\nWhich direction should we prioritize and why?`,
+    study_design: `Design a study: Using EHR data (visit notes, radiology reports, lab biomarkers) to predict biological age as a surrogate for aging.\n\nCurrent approach:\n- Zero-shot LLM approach (LLaMA/Qwen on MGH server) — feeds clinical notes into LLM, asks it to estimate biological age\n- Benchmark: mortality risk prediction (compare bio-age vs chronological age as predictor of 5-year mortality)\n- Shows strong signal in young patients (bio-age much older than chronological age → higher mortality)\n- Dataset: ~60,000 MGH patients with full EHR records\n- Platform built by a clinician (out-of-the-box usage), needs CS optimization\n\nQuestions to discuss:\n1. Zero-shot vs fine-tuned LLM — what are the tradeoffs? Fine-tuning needs labels, but what labels?\n2. What EHR features matter most? (structured labs vs unstructured notes vs imaging reports)\n3. How to validate: cross-validation within MGH, or external validation in another health system?\n4. Comparison baselines: epigenetic clocks (Horvath, GrimAge), proteomic age (Nature paper), PhenoAge\n5. Clinical utility: what would a clinician actually DO with a biological age score?\n6. Confounders: SES, race, access to care all affect both EHR content and mortality\n7. Is mortality the right benchmark? What about incident disease, hospitalization, functional decline?\n8. Publication strategy: which journal, what framing maximizes impact?`,
+    paper_strategy: `We have results showing [e.g., that a panel of 12 plasma proteins can predict incident Type 2 Diabetes 8 years before clinical diagnosis, with AUC=0.82 in the discovery cohort (ARIC, N=11,000) and AUC=0.79 in replication (MESA, N=5,500)].\n\nWe need to decide:\n1. Which journal to target (consider IF, scope, review timeline, open access)\n   - Candidates: [e.g., Nature Medicine, Diabetes Care, Circulation, JAMA Internal Medicine]\n2. How to frame the paper — what's the main story and hook?\n3. What additional analyses strengthen the manuscript\n4. Anticipated Reviewer #2 objections and how to preempt them\n5. Supplementary analyses vs main figures\n\nContext: [any competing preprints, related ongoing studies, or field dynamics]`,
+    method_compare: `Compare these analytical approaches for [e.g., identifying disease-relevant biological pathways from proteomics data]:\n\nMethod A: [e.g., BINN (Biologically Informed Neural Network) — uses prior pathway knowledge to constrain neural network architecture]\n\nMethod B: [e.g., Traditional enrichment analysis (GSEA/ORA) — standard gene set enrichment on differentially expressed proteins]\n\nMethod C: [e.g., WGCNA — weighted gene co-expression network analysis adapted for proteomics]\n\nEvaluate based on:\n- Statistical validity and assumptions\n- Interpretability for biological collaborators\n- Computational cost and scalability\n- Validation in published literature\n- Suitability for our data (N=~3000, ~5000 proteins, longitudinal)\n- Publication precedent in target journals`,
+    startup_eval: `Evaluate this startup/business idea:\n\n[Describe the idea, e.g.:\n"An AI-powered platform that helps biotech companies analyze clinical trial data 10x faster. Uses LLMs to automatically generate statistical analysis plans, run standard analyses, and produce regulatory-ready reports. Target: mid-size pharma companies spending $500K-2M per trial on CRO statistical services."]\n\nTarget market: [e.g., pharmaceutical companies, CROs]\nMy background: [e.g., 5 years in biostatistics, PhD in computational biology]\nCurrent stage: [e.g., prototype, idea, revenue]\n\nStress-test:\n- Market size and timing — is this the right moment?\n- Competitive landscape — who else is doing this?\n- Defensibility — what's the moat?\n- Revenue model and pricing strategy\n- Go-to-market: how do you get the first 10 customers?\n- Key risks and how to mitigate them\n- What funding/runway would be needed?`,
+    decision: `I need to make a decision about [describe the decision, e.g., "whether to accept a faculty position at University A (strong department, lower salary, HCOL city) vs. University B (emerging program, higher salary, LCOL city, more startup funding)"].\n\nOption A: [describe with specifics]\nOption B: [describe with specifics]\nOption C: [if applicable]\n\nConstraints:\n- [e.g., timeline, family considerations, funding, career stage]\n\nWhat matters most to me:\n- [e.g., research impact, work-life balance, long-term career trajectory, financial stability]\n\nAnalyze each option thoroughly and give me a clear recommendation with reasoning.`,
+  };
+
+  const template = templates[templateName];
+  if (template) {
+    document.getElementById('promptInput').value = template;
+    document.getElementById('promptInput').focus();
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════════════
+function buildMarkdownExport() {
+  let md = `# AI Talk Discussion\n\n`;
+  md += `**Topic:** ${currentPrompt}\n\n`;
+  md += `**Mode:** ${discussionMode}\n`;
+  md += `**Date:** ${new Date().toLocaleDateString()}\n`;
+  md += `**Agents:** ${(currentAgents || agents).map(a => `${a.name} (${a.role.split('—')[0].trim()})`).join(', ')}\n\n`;
+  md += `---\n\n`;
+
+  const chatArea = document.getElementById('chatArea');
+  const messages = chatArea.querySelectorAll('.message');
+  messages.forEach(msg => {
+    if (msg.classList.contains('system-msg')) {
+      md += `> *${msg.textContent.trim()}*\n\n`;
+    } else if (msg.classList.contains('judge-msg')) {
+      const verdict = msg.querySelector('.msg-meta')?.textContent?.trim() || '';
+      const reasoning = msg.querySelector('.judge-grid')?.textContent?.trim() || '';
+      md += `### ⚖️ Judge: ${verdict}\n${reasoning}\n\n---\n\n`;
+    } else if (msg.classList.contains('conclusion-msg')) {
+      const body = msg.querySelector('.conclusion-body')?.textContent?.trim() || '';
+      md += `## 🎯 Final Conclusion\n\n${body}\n\n`;
+    } else if (msg.classList.contains('agent-msg')) {
+      const name = msg.querySelector('.msg-name')?.textContent?.trim() || '';
+      const role = msg.querySelector('.msg-role')?.textContent?.trim() || '';
+      const body = msg.querySelector('.msg-body')?.textContent?.trim() || '';
+      const footer = msg.querySelector('.msg-footer')?.textContent?.trim() || '';
+      md += `### ${name} (${role})\n\n${body}\n\n*${footer}*\n\n---\n\n`;
+    }
+  });
+
+  md += `\n**Total Cost:** ${document.getElementById('statCost')?.textContent || 'N/A'}\n`;
+  return md;
+}
+
+function exportAsMarkdown() {
+  const md = buildMarkdownExport();
+  navigator.clipboard.writeText(md).then(() => {
+    showToast('📋 Copied to clipboard!');
+  }).catch(() => {
+    downloadAsMarkdown();
+  });
+}
+
+function downloadAsMarkdown() {
+  const md = buildMarkdownExport();
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const topicSlug = (currentPrompt || 'discussion').slice(0, 40).replace(/[^a-zA-Z0-9]+/g, '-').replace(/-+$/, '');
+  a.download = `ai-talk-${topicSlug}-${new Date().toISOString().slice(0,10)}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 Downloaded!');
+}
+
+// ══════════════════════════════════════════════════════════════
+// DISCUSSION REPLAY (for presentations)
+// ══════════════════════════════════════════════════════════════
+function startWhatIf() {
+  const input = document.getElementById('whatIfInput');
+  if (!input || !input.value.trim()) { showToast('Enter a follow-up question'); return; }
+  const followUp = input.value.trim();
+  // Update the prompt with the follow-up question
+  const originalPrompt = currentPrompt;
+  currentPrompt = `CONTINUATION: The discussion about "${originalPrompt.slice(0,200)}" has concluded. Now explore this follow-up:\n\n${followUp}\n\nBuild on the previous discussion's conclusions — don't repeat what was already said. Focus on this new angle.`;
+  document.getElementById('promptInput').value = currentPrompt;
+  // Add budget and continue
+  const addBudget = 0.50;
+  const currentBudget = parseFloat(document.getElementById('budgetInput').value) || budget || 0;
+  document.getElementById('budgetInput').value = (currentBudget + addBudget).toFixed(2);
+  budget = currentBudget + addBudget;
+  document.getElementById('statCostSub').textContent = `of $${budget.toFixed(2)} budget`;
+  addSystemMessage(`🔀 Branching: "${followUp}"`);
+  startConversation(true);
+}
+
+function startReplay() {
+  const chatArea = document.getElementById('chatArea');
+  const messages = Array.from(chatArea.children);
+  if (messages.length === 0) { showToast('Nothing to replay'); return; }
+
+  // Save original HTML
+  const originalHTML = chatArea.innerHTML;
+  chatArea.innerHTML = '';
+  showToast('🎬 Replaying discussion...');
+
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= messages.length) {
+      clearInterval(interval);
+      showToast('🎬 Replay complete');
+      return;
+    }
+    const msg = messages[i].cloneNode(true);
+    chatArea.appendChild(msg);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    i++;
+  }, 1200); // 1.2s between messages
+
+  // Allow stopping replay by clicking the button again
+  const btn = document.getElementById('replayBtn');
+  btn.textContent = '⏹ Stop Replay';
+  btn.onclick = () => {
+    clearInterval(interval);
+    chatArea.innerHTML = originalHTML;
+    btn.textContent = '🎬 Replay';
+    btn.onclick = startReplay;
+    showToast('Replay stopped');
+  };
+}
+
+function downloadAsHTML() {
+  const chatContent = document.getElementById('chatArea').innerHTML;
+  const topic = currentPrompt || 'AI Talk Discussion';
+  const topicShort = topic.slice(0, 100);
+  const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Talk: ${topicShort.replace(/</g,'&lt;')}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f8f7f4;color:#1a1a1a;max-width:800px;margin:0 auto;padding:20px;line-height:1.6}
+h1{font-size:1.3rem;margin-bottom:8px}
+.meta{font-size:0.8rem;color:#6b6560;margin-bottom:24px}
+.message{margin-bottom:16px;display:flex;gap:12px}
+.msg-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.7rem;font-weight:700;flex-shrink:0}
+.msg-bubble{flex:1;background:#fff;border:1px solid #e0ddd8;border-radius:14px;padding:12px 16px;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.msg-name{font-weight:700;font-size:0.85rem}
+.msg-role{font-size:0.7rem;color:#6b6560}
+.msg-body{font-size:0.88rem;line-height:1.65;margin-top:6px}
+.conclusion-msg{background:#fff;border:2px solid #6c63ff;border-radius:16px;padding:20px;margin:20px 0}
+.conclusion-header{font-weight:700;font-size:1.05rem;margin-bottom:12px}
+.round-divider{text-align:center;color:#9b9590;font-size:0.72rem;margin:16px 0;font-weight:600;letter-spacing:0.1em}
+.system-msg{text-align:center;font-size:0.8rem;color:#9b9590;margin:8px 0}
+.judge-msg{background:#f0eeeb;border-left:3px solid #6c63ff;border-radius:12px;padding:12px;margin:12px 0}
+strong{font-weight:700}
+</style>
+</head>
+<body>
+<h1>🎯 AI Talk Discussion</h1>
+<div class="meta">
+<strong>Topic:</strong> ${esc(topicShort)}<br>
+<strong>Date:</strong> ${new Date().toLocaleString()}<br>
+<strong>Mode:</strong> ${discussionMode} · <strong>Agents:</strong> ${(currentAgents||agents).map(a=>a.name).join(', ')}
+</div>
+${chatContent}
+<div style="text-align:center;margin-top:32px;padding-top:16px;border-top:1px solid #e0ddd8;font-size:0.75rem;color:#9b9590;">
+Generated by AI Talk — Multi-Agent Discussion Platform
+</div>
+</body></html>`;
+
+  const blob = new Blob([htmlDoc], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const topicSlug = (currentPrompt || 'discussion').slice(0, 40).replace(/[^a-zA-Z0-9]+/g, '-').replace(/-+$/, '');
+  a.download = `ai-talk-${topicSlug}-${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📄 HTML exported — shareable standalone page!');
+}
+
+// ══════════════════════════════════════════════════════════════
+// FORCE CONTINUE (override judge CONCLUDE)
+// ══════════════════════════════════════════════════════════════
+function forceContinue() {
+  document.getElementById('forceContBtn').style.display = 'none';
+  if (continuationData) {
+    addSystemMessage('⏩ Overriding judge — continuing discussion...');
+    const addBudget = 0.50;
+    const addTurns = 10;
+    const currentBudget = parseFloat(document.getElementById('budgetInput').value) || budget || 0;
+    const newTotalBudget = currentBudget + addBudget;
+    const currentMaxTurns = parseInt(document.getElementById('maxTurnsInput').value) || 0;
+    const newTotalMaxTurns = Math.max(currentMaxTurns, totalTurns || 0) + addTurns;
+    document.getElementById('budgetInput').value = newTotalBudget.toFixed(2);
+    document.getElementById('maxTurnsInput').value = newTotalMaxTurns;
+    budget = newTotalBudget;
+    document.getElementById('statCostSub').textContent = `of $${newTotalBudget.toFixed(2)} budget`;
+    startConversation(true);
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === (name === 'setup' ? 0 : 1)));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════
+// AGENT MANAGEMENT
+// ══════════════════════════════════════════════════════════════
+function renderAgents() {
+  const list = document.getElementById('agentsList');
+  list.innerHTML = agents.map((a, i) => `
+    <div class="agent-card">
+      <input type="color" value="${a.color}" class="agent-color-dot" style="width:30px;height:30px;border:none;padding:0;cursor:pointer;"
+             onchange="agents[${i}].color=this.value" title="Pick color" />
+      <input type="text" value="${a.name.replace(/"/g, '&quot;')}" placeholder="Name"
+             onchange="agents[${i}].name=this.value" style="font-weight:600;" />
+      <input type="text" value="${a.role.replace(/"/g, '&quot;')}" placeholder="Role description"
+             onchange="agents[${i}].role=this.value" title="${a.role.replace(/"/g, '&quot;')}" />
+      <select onchange="agents[${i}].provider=this.value; updateAgentModels(${i}, this.parentElement)">
+        <option value="openai" ${a.provider==='openai'?'selected':''}>OpenAI</option>
+        <option value="anthropic" ${a.provider==='anthropic'?'selected':''}>Anthropic</option>
+        <option value="google" ${a.provider==='google'?'selected':''}>Google</option>
+      </select>
+      <select onchange="agents[${i}].model=this.value" id="agentModel${i}">
+        ${MODELS[a.provider].map(m => `<option value="${m}" ${a.model===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+      ${agents.length > 2 ? `<button class="btn-remove-agent" onclick="removeAgent(${i})">✕</button>` : '<span></span>'}
+    </div>
+  `).join('');
+  updateCostPreview();
+}
+
+function updateAgentModels(idx, cardEl) {
+  const modelSel = document.getElementById('agentModel' + idx);
+  const models = MODELS[agents[idx].provider];
+  agents[idx].model = models[0];
+  modelSel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+function addAgent() {
+  const ci = agents.length % COLORS.length;
+  agents.push({ name: `Agent ${agents.length + 1}`, provider: 'openai', model: 'gpt-4o-mini', role: 'Generalist', color: COLORS[ci] });
+  renderAgents();
+}
+
+function addPresetAgent(role, provider, model, color) {
+  // Extract short name from "Name — description" format
+  const name = role.includes('—') ? role.split('—')[0].trim() : role.split(' ')[0];
+  agents.push({ name, provider, model, role, color });
+  renderAgents();
+}
+
+function removeAgent(idx) {
+  if (agents.length <= 2) return;
+  agents.splice(idx, 1);
+  renderAgents();
+}
+
+// ══════════════════════════════════════════════════════════════
+// JUDGE MODEL DROPDOWN
+// ══════════════════════════════════════════════════════════════
+function updateJudgeModels() {
+  const prov = document.getElementById('judgeProvider').value;
+  const sel = document.getElementById('judgeModel');
+  const models = MODELS[prov];
+  sel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+const PRICING_LOOKUP = {
+  'gpt-4o': { input: 2.50, output: 10.00 },
+  'gpt-4o-mini': { input: 0.15, output: 0.60 },
+  'gpt-4-turbo': { input: 10.00, output: 30.00 },
+  'gpt-4': { input: 30.00, output: 60.00 },
+  'gpt-3.5-turbo': { input: 0.50, output: 1.50 },
+  'claude-opus-4-6': { input: 15.00, output: 75.00 },
+  'claude-sonnet-4-6': { input: 3.00, output: 15.00 },
+  'claude-3-5-haiku-latest': { input: 0.80, output: 4.00 },
+  'gemini-2.0-flash': { input: 0.10, output: 0.40 },
+  'gemini-1.5-pro': { input: 1.25, output: 5.00 },
+};
+
+function estimateModelCost(model) {
+  const p = PRICING_LOOKUP[model] || { input: 3.00, output: 15.00 };
+  // Estimate ~1500 input tokens, ~800 output tokens per turn
+  return (1500 / 1_000_000) * p.input + (800 / 1_000_000) * p.output;
+}
+
+function updateCostPreview() {
+  const n = agents.length;
+  let totalPerRound = 0;
+  for (const a of agents) {
+    totalPerRound += estimateModelCost(a.model);
+  }
+  const judgeModel = document.getElementById('judgeModel').value;
+  totalPerRound += estimateModelCost(judgeModel) * 0.3; // judge uses fewer tokens
+  document.getElementById('costPreview').value = `~$${totalPerRound.toFixed(4)} per round (${n} agents + judge)`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// START CONVERSATION
+// ══════════════════════════════════════════════════════════════
+async function startConversation(isContinuation = false) {
+  const prompt = document.getElementById('promptInput').value.trim();
+  budget = parseFloat(document.getElementById('budgetInput').value) || 1.0;
+  const maxTurns = parseInt(document.getElementById('maxTurnsInput').value) || 30;
+  const judgeEvery = parseInt(document.getElementById('judgeEveryInput').value) || 1;
+  const judgeProvider = document.getElementById('judgeProvider').value;
+  const judgeModel = document.getElementById('judgeModel').value;
+
+  if (!prompt && !isContinuation) { alert('Please enter a topic for discussion.'); return; }
+  if (agents.length < 2) { alert('Need at least 2 agents.'); return; }
+
+  // Store state for continuation
+  currentPrompt = prompt || currentPrompt;
+  currentAgents = agents.map(a => ({ name: a.name, provider: a.provider, model: a.model, role: a.role, color: a.color }));
+  currentJudgeConfig = { provider: judgeProvider, model: judgeModel };
+  currentJudgeEvery = judgeEvery;
+
+  // Switch to conversation tab
+  switchTab('conversation');
+  isRunning = true;
+  receivedTerminalEvent = false;
+  document.getElementById('tabLiveDot').style.display = 'inline-block';
+
+  // Start/continue timer
+  if (!isContinuation) {
+    _timerStart = Date.now();
+    if (_timerInterval) clearInterval(_timerInterval);
+    _timerInterval = setInterval(updateTimer, 1000);
+  } else if (!_timerInterval) {
+    if (!_timerStart) _timerStart = Date.now();
+    _timerInterval = setInterval(updateTimer, 1000);
+  }
+
+  if (!isContinuation) {
+    totalTurns = 0;
+    currentRound = 0;
+    document.getElementById('chatArea').innerHTML = '';
+    conversationHistory = [];
+    conversationId = Date.now().toString(); // Generate unique ID for new conversation
+  }
+
+  // Hide continue panel
+  const continuePanel = document.getElementById('continuePanel');
+  if (continuePanel) continuePanel.style.display = 'none';
+
+  // UI state
+  document.getElementById('dashboard').classList.add('active');
+  document.getElementById('conversationControls').style.display = 'block';
+  document.getElementById('stopBtn').style.display = 'block';
+  document.getElementById('newBtn').style.display = 'none';
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('startBtn').textContent = '⏳ Connecting...';
+  document.getElementById('statCostSub').textContent = `of $${budget.toFixed(2)} budget`;
+  if (!isContinuation) updateDashboard(0, 0, 0);
+
+  abortController = new AbortController();
+
+  const minRounds = parseInt(document.getElementById('minRoundsInput').value) || 2;
+  const judgeStrictness = document.getElementById('judgeStrictness').value;
+
+  const requestBody = {
+    prompt: currentPrompt,
+    budget,
+    max_turns: maxTurns,
+    judge_every: judgeEvery,
+    agents: currentAgents,
+    judge: currentJudgeConfig,
+    discussion_mode: discussionMode,
+    min_rounds: minRounds,
+    judge_strictness: judgeStrictness,
+  };
+
+  if (isContinuation && continuationData) {
+    requestBody.continuation = continuationData.continuation_data;
+    requestBody.initial_cost = continuationData.total_cost;
+    requestBody.initial_turn = continuationData.total_turns;
+  }
+
+  try {
+    const resp = await fetch('/api/conversation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+      signal: abortController.signal,
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try { handleEvent(JSON.parse(line.slice(6))); } catch (_) {}
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      addSystemMessage('⚠️ Connection interrupted — your progress is saved. Click "Resume" below to continue.');
+    }
+  } finally {
+    isRunning = false;
+    stopTimer();
+    document.getElementById('tabLiveDot').style.display = 'none';
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('startBtn').textContent = '▶ Start Discussion';
+    document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('newBtn').style.display = 'block';
+    hideTyping();
+
+    // If the stream ended unexpectedly but we still have continuation data, show reconnect.
+    if (!receivedTerminalEvent && continuationData) {
+      const cost = parseFloat(document.getElementById('statCost').textContent.replace('$', '')) || continuationData.total_cost || 0;
+      showContinuePanel('Session ended (connection closed)', cost);
+    }
+  }
+}
+
+function stopConversation() {
+  if (abortController) abortController.abort();
+  addSystemMessage('⏹ Conversation stopped by user.');
+  saveConversationState(); // Save when stopped
+  isRunning = false;
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('newBtn').style.display = 'block';
+
+  // Allow continuing after manual stop (uses latest checkpoint/continuationData if present).
+  if (continuationData) {
+    const cost = parseFloat(document.getElementById('statCost').textContent.replace('$', '')) || continuationData.total_cost || 0;
+    showContinuePanel('Stopped by user', cost);
+  }
+}
+
+function resetToSetup() {
+  switchTab('setup');
+  document.getElementById('dashboard').classList.remove('active');
+  document.getElementById('conversationControls').style.display = 'none';
+  document.getElementById('topicDisplay').style.display = 'block';
+  continuationData = null;
+  document.title = 'AI Talk — Multi-Agent Discussion Platform';
+}
+
+function continueConversation() {
+  const addBudget = parseFloat(document.getElementById('continueBudgetInput').value) || 1.0;
+  const addTurns = parseInt(document.getElementById('continueMaxTurnsInput').value) || 20;
+
+  // Treat inputs as *additional* budget/turns (so you can continue forever, repeatedly).
+  const currentBudget = parseFloat(document.getElementById('budgetInput').value) || budget || 0;
+  const newTotalBudget = Math.max(currentBudget, 0) + Math.max(addBudget, 0);
+
+  const currentMaxTurns = parseInt(document.getElementById('maxTurnsInput').value) || 0;
+  const baseTurns = Math.max(currentMaxTurns, totalTurns || 0);
+  const newTotalMaxTurns = baseTurns + Math.max(addTurns, 1);
+
+  document.getElementById('budgetInput').value = newTotalBudget.toFixed(2);
+  document.getElementById('maxTurnsInput').value = newTotalMaxTurns;
+  budget = newTotalBudget;
+
+  // Update budget label
+  document.getElementById('statCostSub').textContent = `of $${newTotalBudget.toFixed(2)} budget`;
+
+  startConversation(true);
+}
+
+// ══════════════════════════════════════════════════════════════
+// EVENT HANDLER
+// ══════════════════════════════════════════════════════════════
+function handleEvent(e) {
+  switch (e.type) {
+    case 'config':
+      // Remove empty state
+      const emptyState = document.getElementById('emptyState');
+      if (emptyState) emptyState.remove();
+      if (e.topic) {
+        document.getElementById('topicDisplay').style.display = 'block';
+        document.getElementById('topicText').textContent = e.topic;
+        updateTopicStatus('ON_TOPIC');
+      }
+      // Initialize round progress with agent dots
+      if (e.agents) {
+        roundAgentConfig = e.agents;
+        updateRoundProgress(0, null);
+        document.getElementById('roundProgress').style.display = 'block';
+      }
+      break;
+    case 'status':
+      addSystemMessage(e.message);
+      break;
+    case 'round_start':
+      currentRound = e.round;
+      roundAgentsDone = 0;
+      addRoundDivider(e.round);
+      document.getElementById('statRound').textContent = `Round ${e.round}`;
+      document.title = `Round ${e.round} — AI Talk`;
+      updateRoundProgress(e.round, null);
+      break;
+    case 'turn_start':
+      showTyping(e.speaker, e.role, e.color);
+      updateRoundProgress(currentRound, e.speaker);
+      break;
+    case 'message':
+      hideTyping();
+      totalTurns = e.turn;
+      roundAgentsDone++;
+      addMessage(e);
+      updateDashboard(e.total_cost, e.turn, currentRound);
+      updateRoundProgress(currentRound, null, e.speaker);
+      // Auto-save conversation after each message
+      saveConversationState();
+      break;
+    case 'checkpoint':
+      // Backend snapshot that allows resume/continue at any time (even after manual stop or reload)
+      if (e.continuation_data) {
+        continuationData = {
+          total_cost: e.total_cost,
+          total_turns: e.turn,
+          continuation_data: e.continuation_data,
+        };
+        saveConversationState();
+      }
+      break;
+    case 'judge_start':
+      showTyping('Judge', 'Evaluating consensus', '#6366f1');
+      break;
+    case 'judge_verdict':
+      hideTyping();
+      try {
+        addJudgeVerdict(e);
+      } catch (err) {
+        addSystemMessage(`⚖️ Judge verdict: ${esc(e.verdict || 'UNKNOWN')} (render error: ${esc(err?.message || String(err))})`);
+      }
+      updateDashboard(e.total_cost, totalTurns, currentRound);
+      if (e.topic_adherence) {
+        updateTopicStatus(e.topic_adherence, e.topic_feedback);
+      }
+      break;
+    case 'budget_exceeded':
+      hideTyping();
+      updateDashboard(e.total_cost, totalTurns, currentRound);
+      receivedTerminalEvent = true;
+      continuationData = {
+        total_cost: e.total_cost,
+        total_turns: totalTurns,
+        continuation_data: e.continuation_data,
+      };
+      saveConversationState(); // Save before showing continue panel
+      showContinuePanel('Budget reached', e.total_cost);
+      break;
+    case 'max_turns_reached':
+      hideTyping();
+      updateDashboard(e.total_cost, totalTurns, currentRound);
+      receivedTerminalEvent = true;
+      continuationData = {
+        total_cost: e.total_cost,
+        total_turns: totalTurns,
+        continuation_data: e.continuation_data,
+      };
+      saveConversationState(); // Save before showing continue panel
+      showContinuePanel('Max turns reached', e.total_cost);
+      break;
+    case 'conclusion':
+      hideTyping();
+      addConclusion(e.content, e.total_cost);
+      updateDashboard(e.total_cost, totalTurns, currentRound);
+      document.title = '✅ Done — AI Talk';
+      receivedTerminalEvent = true;
+      // Show force-continue button so user can keep going after conclusion
+      if (e.continuation_data) {
+        continuationData = { total_cost: e.total_cost, total_turns: totalTurns, continuation_data: e.continuation_data };
+        document.getElementById('forceContBtn').style.display = 'block';
+      } else {
+        continuationData = null;
+      }
+      const continuePanel = document.getElementById('continuePanel');
+      if (continuePanel) continuePanel.style.display = 'none';
+      // Show replay button
+      document.getElementById('replayBtn').style.display = 'block';
+      saveConversationState(); // Save final state
+      break;
+    case 'search':
+      addSearchIndicator(e.speaker, e.query, e.color || '#6366f1');
+      break;
+    case 'error':
+      hideTyping();
+      addSystemMessage(`❌ ${e.message || 'An error occurred'}`);
+      isRunning = false;
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('stopBtn').style.display = 'none';
+      document.getElementById('newBtn').style.display = 'block';
+      break;
+    case 'max_turns':
+      addSystemMessage(`🔄 Maximum turns reached.`);
+      break;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// UI RENDERING
+// ══════════════════════════════════════════════════════════════
+
+// Track search indicators per agent
+const agentSearches = {};
+
+function addSearchIndicator(speaker, query, agentColor) {
+  // Use provided color or find from agents
+  if (!agentColor) {
+    const agent = agents.find(a => a.name === speaker);
+    agentColor = agent ? agent.color : '#6366f1';
+  }
+  
+  const searchHtml = `
+    <div class="message search-msg" style="opacity: 0.85; margin: 8px 0; animation: fadeIn 0.3s ease;">
+      <div class="msg-avatar" style="background:${agentColor}; box-shadow: 0 0 0 3px ${agentColor}40; font-size: 1.2rem;">🔍</div>
+      <div class="msg-bubble" style="border-color:${agentColor}40; background: var(--surface-2); border-left: 3px solid ${agentColor};">
+        <div class="msg-header">
+          <span class="msg-name" style="color:${agentColor}">${esc(speaker)}</span>
+          <span class="msg-role" style="color: var(--accent); font-weight: 600;">🔍 Fact-Checking</span>
+        </div>
+        <div class="msg-content" style="font-size: 0.85rem; color: var(--text-dim); padding: 8px 0;">
+          <strong>Searching:</strong> <em>"${esc(query)}"</em>
+        </div>
+      </div>
+    </div>
+  `;
+  appendChat(searchHtml);
+  
+  // Store search indicator for this agent
+  if (!agentSearches[speaker]) agentSearches[speaker] = [];
+  agentSearches[speaker].push(query);
+}
+
+function updateDashboard(cost, turns, round) {
+  document.getElementById('statCost').textContent = `$${cost.toFixed(4)}`;
+  document.getElementById('statTurns').textContent = turns;
+  document.getElementById('statRound').textContent = `Round ${round}`;
+  document.getElementById('budgetLabel').textContent = `$${cost.toFixed(4)} / $${budget.toFixed(2)}`;
+  const pct = Math.min((cost / budget) * 100, 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  // Color the cost based on usage
+  const costEl = document.getElementById('statCost');
+  costEl.style.transition = 'color 0.3s ease';
+  if (pct > 80) {
+    costEl.style.color = 'var(--danger)';
+  } else if (pct > 50) {
+    costEl.style.color = 'var(--warning)';
+  } else {
+    costEl.style.color = 'var(--success)';
+  }
+}
+
+function addMessage(e) {
+  const initial = e.speaker.charAt(0).toUpperCase();
+  const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  const hasSearched = agentSearches[e.speaker] && agentSearches[e.speaker].length > 0;
+  const searchBadge = hasSearched ? `<span style="font-size: 0.75rem; color: var(--accent); margin-left: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">⭐ <span>Used Online Search</span></span>` : '';
+  const msgId = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
+  const modelShort = e.model ? e.model.replace(/^(gpt-|claude-|gemini-)/, '').replace(/-202\d+.*$/, '') : '';
+  const html = `
+    <div class="message agent-msg" id="${msgId}">
+      <div class="msg-avatar" style="background:${e.color}; box-shadow: 0 0 0 3px ${e.color}40;">${initial}</div>
+      <div class="msg-bubble" style="border-color:${e.color}40;">
+        <div class="msg-header">
+          <span class="msg-name" style="color:${e.color}">${esc(e.speaker)}</span>
+          <span class="msg-role">${esc(e.role)}${searchBadge}</span>
+          <span class="msg-time">${time}</span>
+          <button class="msg-copy-btn" onclick="copyMessage('${msgId}')" title="Copy message" style="margin-left:auto;background:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:0.7rem;color:var(--text-muted);opacity:0;transition:opacity 0.2s;">📋</button>
+        </div>
+        ${modelShort ? `<div style="font-size:0.65rem;color:var(--text-muted);font-family:var(--mono);margin-bottom:4px;">${esc(e.model)}</div>` : ''}
+        <div class="msg-body">${formatContent(e.content)}</div>
+        <div class="msg-footer">
+          <span>Turn ${e.turn}</span>
+          <span>·</span>
+          <span style="color: var(--accent); font-weight: 600;">$${e.cost.toFixed(5)}</span>
+          <span>·</span>
+          <span>${e.input_tokens}/${e.output_tokens} tokens</span>
+        </div>
+      </div>
+    </div>`;
+  appendChat(html);
+
+  // Clear search indicators after message is displayed
+  if (agentSearches[e.speaker]) {
+    agentSearches[e.speaker] = [];
+  }
+}
+
+function copyMessage(msgId) {
+  const el = document.getElementById(msgId);
+  if (!el) return;
+  const body = el.querySelector('.msg-body');
+  if (body) {
+    navigator.clipboard.writeText(body.textContent || '').then(() => showToast('📋 Copied!')).catch(() => {});
+  }
+}
+
+function addRoundDivider(round) {
+  appendChat(`<div class="round-divider"><span>Round ${round}</span></div>`);
+}
+
+function addJudgeVerdict(e) {
+  const barW = Math.round(e.confidence * 100);
+  const verdictColor = e.verdict === 'CONCLUDE' ? '#22c55e' : '#f59e0b';
+  const missingHtml = e.missing && e.missing.length > 0
+    ? `<div class="judge-label">Missing</div><div>${e.missing.map(m => `<span style="background:var(--surface-3);padding:2px 8px;border-radius:4px;font-size:0.75rem;margin-right:4px;">${esc(m)}</span>`).join('')}</div>` : '';
+  const guidanceHtml = e.guidance ? `<div class="judge-label">Guidance</div><div>${esc(e.guidance)}</div>` : '';
+  
+  // Topic adherence display
+  let topicAdherenceHtml = '';
+  if (e.topic_adherence) {
+    const topicColor = e.topic_adherence === 'ON_TOPIC' ? '#22c55e' : e.topic_adherence === 'DRIFTING' ? '#f59e0b' : '#ef4444';
+    const topicIcon = e.topic_adherence === 'ON_TOPIC' ? '✅' : e.topic_adherence === 'DRIFTING' ? '⚠️' : '❌';
+    topicAdherenceHtml = `
+        <div class="judge-label">Topic Adherence</div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.1rem;">${topicIcon}</span>
+          <span style="color: ${topicColor}; font-weight: 600;">${e.topic_adherence.replace('_', ' ')}</span>
+        </div>
+        ${e.topic_feedback ? `<div class="judge-label">Topic Feedback</div><div style="color: ${topicColor};">${esc(e.topic_feedback)}</div>` : ''}
+    `;
+  }
+
+  const judgeMeta = (e.judge_provider || e.judge_model)
+    ? `<div class="judge-label">Judge Model</div><div><span style="font-family:var(--mono)">${esc(e.judge_provider || '')}${e.judge_provider ? ' / ' : ''}${esc(e.judge_model || '')}</span></div>`
+    : '';
+
+  const judgeInputsHtml = (e.judge_system_prompt || e.judge_excerpt || e.judge_raw)
+    ? `
+      <div class="judge-label">Judge Inputs</div>
+      <div>
+        <details style="margin-top:6px;">
+          <summary style="cursor:pointer; color:var(--text-dim);">Show prompt + excerpt + raw JSON</summary>
+          ${e.judge_tokens_in != null ? `<div style="margin-top:8px; font-size:0.85rem; color:var(--text-dim);">tokens in/out: <span style="font-family:var(--mono)">${esc(String(e.judge_tokens_in))}</span> / <span style="font-family:var(--mono)">${esc(String(e.judge_tokens_out ?? ''))}</span></div>` : ''}
+          ${e.judge_system_prompt ? `<div style="margin-top:10px;"><div class="judge-label">System prompt</div><pre style="white-space:pre-wrap; background:var(--surface-2); padding:10px; border-radius:8px; border:1px solid var(--border);">${esc(e.judge_system_prompt)}</pre></div>` : ''}
+          ${e.judge_excerpt ? `<div style="margin-top:10px;"><div class="judge-label">Conversation excerpt (what Judge evaluated)</div><pre style="white-space:pre-wrap; background:var(--surface-2); padding:10px; border-radius:8px; border:1px solid var(--border); max-height:260px; overflow:auto;">${esc(e.judge_excerpt)}</pre></div>` : ''}
+          ${e.judge_raw ? `<div style="margin-top:10px;"><div class="judge-label">Raw judge response</div><pre style="white-space:pre-wrap; background:var(--surface-2); padding:10px; border-radius:8px; border:1px solid var(--border); max-height:260px; overflow:auto;">${esc(e.judge_raw)}</pre></div>` : ''}
+        </details>
+      </div>
+    ` : '';
+
+  const html = `
+    <div class="message judge-msg">
+      <div class="msg-header">
+        <div class="msg-avatar" style="background:var(--accent)">⚖</div>
+        <div class="msg-info">
+          <div class="msg-name">Judge AI</div>
+          <div class="msg-role">Consensus Evaluator · $${e.cost.toFixed(5)}</div>
+        </div>
+        <div class="msg-meta" style="font-size:0.9rem; font-weight:700; color:${verdictColor}">
+          ${e.verdict}
+        </div>
+      </div>
+      <div class="judge-grid">
+        <div class="judge-label">Confidence</div>
+        <div>${(e.confidence * 100).toFixed(0)}% <div class="confidence-bar" style="width:${barW}px;background:${verdictColor}"></div></div>
+        <div class="judge-label">Reasoning</div>
+        <div>${esc(e.reasoning)}</div>
+        ${judgeMeta}
+        ${topicAdherenceHtml}
+        ${missingHtml}
+        ${guidanceHtml}
+        ${judgeInputsHtml}
+      </div>
+    </div>`;
+  appendChat(html);
+}
+
+function updateTopicStatus(status, feedback = '') {
+  const statusEl = document.getElementById('topicStatus');
+  if (!statusEl) return;
+  
+  let color, text, icon;
+  switch(status) {
+    case 'ON_TOPIC':
+      color = '#22c55e';
+      text = 'ON TOPIC';
+      icon = '✅';
+      break;
+    case 'DRIFTING':
+      color = '#f59e0b';
+      text = 'DRIFTING';
+      icon = '⚠️';
+      break;
+    case 'OFF_TOPIC':
+      color = '#ef4444';
+      text = 'OFF TOPIC';
+      icon = '❌';
+      break;
+    default:
+      color = '#22c55e';
+      text = 'ON TOPIC';
+      icon = '✅';
+  }
+  
+  statusEl.style.background = 'var(--surface-2)';
+  statusEl.style.color = color;
+  statusEl.style.borderColor = color + '40';
+  statusEl.innerHTML = `${icon} ${text}`;
+  
+  if (feedback && status !== 'ON_TOPIC') {
+    // Show feedback as a tooltip or small note
+    statusEl.title = feedback;
+  }
+}
+
+function addConclusion(content, totalCost) {
+  const conclusionId = 'conclusion-' + Date.now();
+
+  // Build a simple one-line stats footer
+  const msgs = document.querySelectorAll('.message.agent-msg');
+  let totalTokens = 0;
+  msgs.forEach(m => {
+    const footer = m.querySelector('.msg-footer')?.textContent || '';
+    const tm = footer.match(/(\d+)\/(\d+)\s*tokens/);
+    if (tm) totalTokens += parseInt(tm[1]) + parseInt(tm[2]);
+  });
+  const statsLine = `${currentRound} rounds · ${totalTurns} turns · ${totalTokens.toLocaleString()} tokens · $${totalCost.toFixed(4)}`;
+
+  const html = `<div id="${conclusionId}" style="background:var(--surface);border:2px solid var(--accent);border-radius:16px;margin:16px 0;box-shadow:var(--shadow-md);">
+<div style="height:3px;background:linear-gradient(90deg,var(--accent),#e07c5a,var(--accent));border-radius:16px 16px 0 0;"></div>
+<div style="padding:20px 24px;">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+<div style="font-size:1.05rem;font-weight:700;">🎯 Final Conclusion</div>
+<div style="display:flex;gap:6px;">
+<button onclick="copyConclusion('${conclusionId}')" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:4px 12px;cursor:pointer;font-size:0.75rem;color:var(--text-dim);font-family:inherit;">📋 Copy</button>
+<button onclick="readAloud('${conclusionId}')" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:4px 12px;cursor:pointer;font-size:0.75rem;color:var(--text-dim);font-family:inherit;">🔊 Read</button>
+</div>
+</div>
+<div class="conclusion-body" style="font-size:0.9rem;line-height:1.75;word-break:break-word;">${formatContent(content)}</div>
+<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--text-muted);text-align:center;">
+📊 ${statsLine}
+</div>
+</div>
+</div>`;
+
+  appendChat(html);
+
+  // Collapse dashboard and round progress to maximize conclusion visibility
+  const rp = document.getElementById('roundProgress');
+  if (rp) rp.style.display = 'none';
+  const dash = document.getElementById('dashboard');
+  if (dash) dash.classList.remove('active');
+  const topicDisp = document.getElementById('topicDisplay');
+  if (topicDisp) topicDisp.style.display = 'none';
+
+  // Scroll to the conclusion
+  setTimeout(() => {
+    const el = document.getElementById(conclusionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+
+  // Play completion chime
+  playCompletionChime();
+}
+
+function buildSessionStats(totalCost) {
+  // Count messages per agent from the chat area
+  const msgs = document.querySelectorAll('.message.agent-msg');
+  const agentCounts = {};
+  const agentCosts = {};
+  let totalTokens = 0;
+  msgs.forEach(m => {
+    const name = m.querySelector('.msg-name')?.textContent?.trim() || 'Unknown';
+    agentCounts[name] = (agentCounts[name] || 0) + 1;
+    // Parse tokens from footer
+    const footer = m.querySelector('.msg-footer')?.textContent || '';
+    const tokenMatch = footer.match(/(\d+)\/(\d+)\s*tokens/);
+    if (tokenMatch) totalTokens += parseInt(tokenMatch[1]) + parseInt(tokenMatch[2]);
+    const costMatch = footer.match(/\$([0-9.]+)/);
+    if (costMatch) agentCosts[name] = (agentCosts[name] || 0) + parseFloat(costMatch[1]);
+  });
+
+  const agentNames = Object.keys(agentCounts);
+  if (agentNames.length === 0) return '';
+
+  const most = agentNames.reduce((a, b) => agentCounts[a] >= agentCounts[b] ? a : b);
+  const agentStatsRows = agentNames.map(n =>
+    `<span style="font-weight:600;color:var(--text);">${n}</span>: ${agentCounts[n]} turns · $${(agentCosts[n] || 0).toFixed(4)}`
+  ).join('<br>');
+
+  return `
+    <details style="background:var(--surface);border:1px solid var(--border);border-radius:12px;margin:8px 0;">
+      <summary style="padding:12px 16px;cursor:pointer;font-size:0.78rem;font-weight:600;color:var(--text-dim);display:flex;align-items:center;gap:8px;">
+        📊 Session Stats — ${currentRound} rounds · ${totalTurns} turns · ${totalTokens.toLocaleString()} tokens · <span style="color:var(--accent);font-family:var(--mono);">$${totalCost.toFixed(4)}</span>
+      </summary>
+      <div style="padding:0 16px 14px;font-size:0.78rem;color:var(--text-dim);line-height:1.6;">
+        ${agentStatsRows}
+      </div>
+    </details>`;
+}
+
+function copyConclusion(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const body = el.querySelector('.conclusion-body');
+  if (body) {
+    navigator.clipboard.writeText(body.textContent || '').then(() => showToast('📋 Conclusion copied!')).catch(() => {});
+  }
+}
+
+let _speechUtterance = null;
+function readAloud(id) {
+  if (!('speechSynthesis' in window)) { showToast('Speech not supported in this browser'); return; }
+  // Toggle off if already speaking
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    _speechUtterance = null;
+    showToast('🔇 Stopped reading');
+    return;
+  }
+  const el = document.getElementById(id);
+  if (!el) return;
+  const body = el.querySelector('.conclusion-body');
+  if (!body) return;
+  const text = body.textContent || '';
+  if (!text.trim()) return;
+  _speechUtterance = new SpeechSynthesisUtterance(text.slice(0, 5000)); // cap at 5k chars
+  _speechUtterance.rate = 0.95;
+  _speechUtterance.pitch = 1.0;
+  _speechUtterance.onend = () => showToast('🔇 Done reading');
+  window.speechSynthesis.speak(_speechUtterance);
+  showToast('🔊 Reading conclusion aloud...');
+}
+
+function playCompletionChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5 chord
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.6);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.12);
+      osc.stop(ctx.currentTime + i * 0.12 + 0.7);
+    });
+  } catch (_) {}
+}
+
+function addSystemMessage(msg) {
+  appendChat(`<div class="message system-msg">${msg}</div>`);
+}
+
+function showTyping(name, role, color) {
+  const el = document.getElementById('typingIndicator');
+  el.style.borderLeftColor = color || 'var(--accent)';
+  el.querySelector('.typing-dots span').style.background = color || 'var(--text-dim)';
+  const thinkMsg = getThinkingMessage(name, role);
+  document.getElementById('typingSpeaker').innerHTML = `<strong style="color:${color || 'var(--text)'}">${esc(name)}</strong> <span style="color:var(--text-dim)">— ${thinkMsg}</span>`;
+  el.classList.add('active');
+  scrollToBottom();
+}
+
+function hideTyping() {
+  document.getElementById('typingIndicator').classList.remove('active');
+}
+
+function appendChat(html) {
+  document.getElementById('chatArea').insertAdjacentHTML('beforeend', html);
+  scrollToBottom();
+}
+
+function showContinuePanel(reason, currentCost) {
+  let panel = document.getElementById('continuePanel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'continuePanel';
+    panel.className = 'continue-panel';
+    panel.innerHTML = `
+      <h4>💬 Continue Conversation?</h4>
+      <p id="continueReason">${reason}. The conversation hasn't reached a conclusion yet.</p>
+      <div class="continue-inputs">
+        <div class="form-group">
+          <label>Additional Budget (USD)</label>
+          <input type="number" id="continueBudgetInput" value="1.00" min="0.01" step="0.05" />
+        </div>
+        <div class="form-group">
+          <label>Additional Max Turns</label>
+          <input type="number" id="continueMaxTurnsInput" value="20" min="2" max="200" step="1" />
+        </div>
+      </div>
+      <button class="btn btn-continue" onclick="continueConversation()">
+        ▶ Continue Conversation
+      </button>
+    `;
+    document.getElementById('chatArea').appendChild(panel);
+  } else {
+    // Move to bottom so it doesn't get buried as new messages append after it.
+    document.getElementById('chatArea').appendChild(panel);
+    panel.style.display = 'block';
+    document.getElementById('continueReason').textContent = `${reason}. The conversation hasn't reached a conclusion yet.`;
+  }
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  // Only auto-scroll if user is near the bottom (within 300px)
+  const distanceFromBottom = document.body.scrollHeight - window.scrollY - window.innerHeight;
+  if (distanceFromBottom < 300) {
+    requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// CONVERSATION SAVE/LOAD
+// ══════════════════════════════════════════════════════════════
+function saveConversationState() {
+  if (!conversationId) return;
+  
+  const state = {
+    id: conversationId,
+    timestamp: Date.now(),
+    prompt: currentPrompt,
+    agents: currentAgents,
+    judgeConfig: currentJudgeConfig,
+    judgeEvery: currentJudgeEvery,
+    budgetLimit: parseFloat(document.getElementById('budgetInput').value) || budget || 0,
+    maxTurnsLimit: parseInt(document.getElementById('maxTurnsInput').value) || 0,
+    totalCost: parseFloat(document.getElementById('statCost').textContent.replace('$', '') || 0),
+    totalTurns: totalTurns,
+    currentRound: currentRound,
+    continuationData: continuationData,
+    chatHTML: document.getElementById('chatArea').innerHTML,
+    topic: document.getElementById('topicText')?.textContent || currentPrompt,
+  };
+  
+  // Save to localStorage
+  const saved = JSON.parse(localStorage.getItem('savedConversations') || '{}');
+  saved[conversationId] = state;
+  localStorage.setItem('savedConversations', JSON.stringify(saved));
+  
+  // Update saved conversations list
+  updateSavedConversationsList();
+}
+
+function loadSavedConversations() {
+  const saved = JSON.parse(localStorage.getItem('savedConversations') || '{}');
+  return Object.values(saved).sort((a, b) => b.timestamp - a.timestamp);
+}
+
+function loadConversation(conversationIdToLoad) {
+  const saved = JSON.parse(localStorage.getItem('savedConversations') || '{}');
+  const state = saved[conversationIdToLoad];
+  
+  if (!state) {
+    alert('Conversation not found');
+    return;
+  }
+  
+  // Restore state
+  conversationId = state.id;
+  currentPrompt = state.prompt;
+  currentAgents = state.agents;
+  currentJudgeConfig = state.judgeConfig;
+  currentJudgeEvery = state.judgeEvery;
+  totalTurns = state.totalTurns || 0;
+  currentRound = state.currentRound || 0;
+  continuationData = state.continuationData;
+  
+  // Restore UI
+  document.getElementById('promptInput').value = state.prompt;
+  if (state.budgetLimit != null) {
+    document.getElementById('budgetInput').value = Number(state.budgetLimit).toFixed(2);
+    budget = Number(state.budgetLimit) || budget;
+    document.getElementById('statCostSub').textContent = `of $${budget.toFixed(2)} budget`;
+  }
+  if (state.maxTurnsLimit != null) {
+    document.getElementById('maxTurnsInput').value = state.maxTurnsLimit;
+  }
+  document.getElementById('statCost').textContent = `$${state.totalCost.toFixed(4)}`;
+  document.getElementById('statTurns').textContent = state.totalTurns;
+  document.getElementById('statRound').textContent = `Round ${state.currentRound}`;
+  if (state.topic) {
+    document.getElementById('topicDisplay').style.display = 'block';
+    document.getElementById('topicText').textContent = state.topic;
+  }
+  
+  // Restore agents
+  agents = state.agents.map(a => ({ ...a }));
+  renderAgents();
+  
+  // Restore judge config
+  document.getElementById('judgeProvider').value = state.judgeConfig.provider;
+  updateJudgeModels();
+  document.getElementById('judgeModel').value = state.judgeConfig.model;
+  
+  // Restore chat
+  document.getElementById('chatArea').innerHTML = state.chatHTML || '';
+  
+  // Switch to conversation tab
+  switchTab('conversation');
+  
+  // Show continue panel if there's continuation data
+  if (continuationData) {
+    showContinuePanel('Resumed conversation', state.totalCost);
+  }
+}
+
+function deleteSavedConversation(conversationIdToDelete) {
+  if (!confirm('Delete this saved conversation?')) return;
+  
+  const saved = JSON.parse(localStorage.getItem('savedConversations') || '{}');
+  delete saved[conversationIdToDelete];
+  localStorage.setItem('savedConversations', JSON.stringify(saved));
+  
+  updateSavedConversationsList();
+  
+  if (conversationId === conversationIdToDelete) {
+    resetToSetup();
+  }
+}
+
+function updateSavedConversationsList() {
+  const saved = loadSavedConversations();
+  const listContainer = document.getElementById('savedConversationsList');
+  if (!listContainer) return;
+  
+  if (saved.length === 0) {
+    listContainer.innerHTML = '<p style="color: var(--text-muted); padding: 24px; text-align: center; font-size: 0.85rem;">No saved conversations yet. Start a discussion and it will auto-save here.</p>';
+    return;
+  }
+  
+  listContainer.innerHTML = saved.map(state => {
+    const date = new Date(state.timestamp);
+    const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const preview = state.topic || state.prompt || 'Untitled conversation';
+    const previewShort = preview.length > 80 ? preview.substring(0, 80) + '...' : preview;
+    const agentDots = (state.agents || []).map(a =>
+      `<span style="display:inline-flex;align-items:center;gap:3px;font-size:0.7rem;color:var(--text-dim);"><span style="width:8px;height:8px;border-radius:50%;background:${a.color || 'var(--accent)'};display:inline-block;"></span>${esc(a.name)}</span>`
+    ).join(' ');
+
+    return `
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:8px;background:var(--surface-2);transition:border-color 0.2s;cursor:pointer;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" onclick="loadConversation('${state.id}')">
+        <div style="font-weight:600;color:var(--text);margin-bottom:6px;font-size:0.88rem;line-height:1.4;">${esc(previewShort)}</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span style="font-size:0.72rem;color:var(--text-muted);">${dateStr}</span>
+          <span style="font-size:0.72rem;color:var(--accent);font-weight:600;font-family:var(--mono);">$${(state.totalCost || 0).toFixed(2)}</span>
+          <span style="font-size:0.72rem;color:var(--text-muted);">${state.totalTurns || 0} turns · R${state.currentRound || 0}</span>
+          <span style="display:flex;gap:6px;">${agentDots}</span>
+          <button class="btn" onclick="event.stopPropagation();deleteSavedConversation('${state.id}')" style="margin-left:auto;padding:3px 10px;font-size:0.72rem;background:none;color:var(--danger);border:1px solid var(--danger);border-radius:6px;">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// FORMATTING HELPERS
+// ══════════════════════════════════════════════════════════════
+function esc(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatContent(text) {
+  if (!text) return '';
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // Code blocks (```...```)
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre style="background:var(--surface-2);padding:12px;border-radius:8px;border:1px solid var(--border);overflow-x:auto;font-family:var(--mono);font-size:0.82rem;margin:8px 0;"><code>${code.trim()}</code></pre>`
+  );
+
+  // Inline code (`...`)
+  html = html.replace(/`([^`]+)`/g, '<code style="background:var(--surface-3);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:0.85em;">$1</code>');
+
+  // Tables (| ... | ... |)
+  html = html.replace(/((?:^\|.+\|$\n?)+)/gm, (table) => {
+    const rows = table.trim().split('\n').filter(r => r.trim());
+    if (rows.length < 2) return table;
+    const isSeparator = (r) => /^\|[\s\-:|]+\|$/.test(r.trim());
+    let tableHtml = '<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:0.85rem;">';
+    let isHeader = true;
+    for (const row of rows) {
+      if (isSeparator(row)) { isHeader = false; continue; }
+      const cells = row.split('|').filter((_, i, arr) => i > 0 && i < arr.length - 1).map(c => c.trim());
+      const tag = isHeader ? 'th' : 'td';
+      const style = isHeader
+        ? 'style="padding:6px 10px;border-bottom:2px solid var(--border-light);text-align:left;color:var(--accent);font-weight:600;"'
+        : 'style="padding:5px 10px;border-bottom:1px solid var(--border);text-align:left;"';
+      tableHtml += `<tr>${cells.map(c => `<${tag} ${style}>${c}</${tag}>`).join('')}</tr>`;
+      if (isHeader) isHeader = false;
+    }
+    tableHtml += '</table>';
+    return tableHtml;
+  });
+
+  // Headers — use div to naturally consume line breaks
+  html = html
+    .replace(/^#### (.+)$/gm, '<div style="font-size:0.95em;font-weight:700;margin:8px 0 4px;">$1</div>')
+    .replace(/^### (.+)$/gm, '<div style="font-size:1em;font-weight:700;margin:10px 0 4px;">$1</div>')
+    .replace(/^## (.+)$/gm, '<div style="font-size:1.08em;font-weight:700;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border);color:var(--accent)">$1</div>')
+    .replace(/^# (.+)$/gm, '<div style="font-size:1.18em;font-weight:700;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--accent);color:var(--accent)">$1</div>');
+
+  // Blockquotes
+  html = html.replace(/^&gt;\s?(.+)$/gm, '<div style="border-left:3px solid var(--accent);padding:4px 12px;margin:6px 0;color:var(--text-dim);background:var(--surface-2);border-radius:0 4px 4px 0;">$1</div>');
+
+  // Horizontal rules
+  html = html.replace(/^---+$/gm, '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">');
+
+  // Links [text](url)
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">$1</a>');
+
+  // Bare URLs (not already in links)
+  html = html.replace(/(?<!")https?:\/\/[^\s<)]+/g, (url) => `<a href="${url}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;word-break:break-all;">${url}</a>`);
+
+  // Bold, italic, strikethrough
+  html = html
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/~~(.+?)~~/g, '<del>$1</del>');
+
+  // Lists — match the full line to avoid double breaks
+  html = html
+    .replace(/^(\s*)- (.+)$/gm, (_, space, content) => {
+      const ml = space.length > 0 ? 'margin-left:20px;' : '';
+      return `<div style="display:flex;gap:6px;margin:2px 0;${ml}"><span style="flex-shrink:0;">•</span><span>${content}</span></div>`;
+    })
+    .replace(/^(\s*)(\d+)\.\s(.+)$/gm, (_, space, num, content) => {
+      const ml = space.length > 0 ? 'margin-left:20px;' : '';
+      return `<div style="display:flex;gap:6px;margin:2px 0;${ml}"><span style="flex-shrink:0;font-weight:600;">${num}.</span><span>${content}</span></div>`;
+    });
+
+  // Paragraph breaks and line breaks
+  html = html.replace(/\n{2,}/g, '<div style="margin-top:8px;"></div>');
+  // Remove stray newlines adjacent to block elements (divs) to prevent extra <br>
+  html = html.replace(/\n(<div)/g, '$1');
+  html = html.replace(/(<\/div>)\n/g, '$1');
+  // Remove empty paragraph divs between two block elements (header→content)
+  html = html.replace(/(<\/div>)<div style="margin-top:8px;"><\/div>(<div)/g, '$1$2');
+  // Remaining single newlines → <br>
+  html = html.replace(/\n/g, '<br>');
+
+  return html;
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+// Clear old saved conversations that have broken HTML from previous versions
+(function migrateSavedConversations() {
+  const CURRENT_VERSION = 2;
+  const savedVersion = parseInt(localStorage.getItem('ai-talk-version') || '0');
+  if (savedVersion < CURRENT_VERSION) {
+    localStorage.removeItem('savedConversations');
+    localStorage.setItem('ai-talk-version', String(CURRENT_VERSION));
+    console.log('Cleared old saved conversations (layout version upgrade)');
+  }
+})();
+
+renderAgents();
+updateSavedConversationsList();
+
+// Open "How it works" for first-time visitors
+if (!localStorage.getItem('ai-talk-visited')) {
+  const hw = document.getElementById('howItWorks');
+  if (hw) hw.open = true;
+  localStorage.setItem('ai-talk-visited', '1');
+}
+</script>
+
+</body>
+</html>

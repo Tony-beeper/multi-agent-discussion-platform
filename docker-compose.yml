@@ -1,0 +1,19 @@
+services:
+  ai-talk:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8000:8000"
+      - "2222:22"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - claude-config:/home/dev/.claude
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+volumes:
+  claude-config:

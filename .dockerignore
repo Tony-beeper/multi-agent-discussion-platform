@@ -1,0 +1,12 @@
+venv/
+venv13/
+__pycache__/
+*.pyc
+.env
+.git/
+*.md
+test_*.py
+discussion_output.txt
+check.sh
+start.sh
+stop.sh
